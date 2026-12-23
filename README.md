@@ -29,6 +29,29 @@ EXTENZA currently evaluates `plugin/main.js` inside its isolated JavaScriptSandb
 
 The host currently starts the plugin by evaluating its entry point and stops it by closing the isolated runtime. It does **not** yet dispatch formal start/stop callbacks or render arbitrary plugin HTML. The sample's optional `ui.panel.show` request is a constrained native dialog, not a plugin-owned screen. The `plugin/ui/` folder is a placeholder for any future richer UI contract.
 
+## Try the starter from the EXTENZA app
+
+The repository contains source, not a signed `.extenza` archive. For a local
+first run:
+
+1. Open EXTENZA and open **Plugins**.
+2. Choose **Create plugin**.
+3. Use ID `com.extenza.admin-diagnostics`, name `Admin Diagnostics`, version
+   `0.1.0`, and the short description from the manifest.
+4. Paste the contents of `plugin/main.js` into the JavaScript entry-point field.
+5. Enable **Read current page origin** and **Show host-rendered information
+   panels**. Enable plugin storage read/write only if you want to exercise those
+   example methods.
+6. Choose **Build & install**. EXTENZA signs the package with the device's
+   Android Keystore publisher key and installs it locally.
+7. Review each requested capability. Grant only what you intend to test, then
+   start the plugin. The starter panel should identify the plugin as its source.
+   The panel can still appear if navigation access is denied.
+
+This in-app route creates a local publisher identity on that device; it does
+not impersonate the sample repository's `com.extenza.samples` publisher. The
+repository deliberately contains no private key and no pre-signed archive.
+
 ## Package and trust
 
 The manifest follows EXTENZA manifest v1. File sizes and SHA-256 digests cover the exact UTF-8 bytes of each payload file. The package validator checks the ZIP structure, manifest, declared capabilities, file inventory, sizes, and hashes.
