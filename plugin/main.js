@@ -58,22 +58,27 @@
     // become part of the versioned host API.
   }
 
-  Object.defineProperty(globalThis, "AdminDiagnosticsPlugin", {
-    value: Object.freeze({
-      onStart,
-      onStop,
-      readCurrentPageSummary,
-      loadSampleSettings,
-      saveSampleSettings,
-      showStarterPanel
-    }),
+  const pluginApi = Object.freeze({
+    onStart,
+    onStop,
+    readCurrentPageSummary,
+    loadSampleSettings,
+    saveSampleSettings,
+    showStarterPanel
+  });
+
+  // EXTENZA host lifecycle contract v1: the host invokes onStart after entry
+  // evaluation and onStop before terminating the isolated sandbox.
+  Object.defineProperty(globalThis, "extenzaPlugin", {
+    value: pluginApi,
     writable: false,
     configurable: false
   });
 
-  // Runtime entry point: evaluation starts the sample. A missing grant causes
-  // a typed rejection; it never bypasses the native permission broker.
-  onStart().catch(() => {
-    // Keep failures local and quiet; no sensitive data is logged.
+  // Friendly sample alias for developers inspecting the starter in the sandbox.
+  Object.defineProperty(globalThis, "AdminDiagnosticsPlugin", {
+    value: pluginApi,
+    writable: false,
+    configurable: false
   });
 })();
