@@ -58,6 +58,21 @@ This in-app route creates a local publisher identity on that device; it does
 not impersonate the sample repository's `com.extenza.samples` publisher. The
 repository deliberately contains no private key and no pre-signed archive.
 
+## Publish a GitHub-installable package
+
+For a release asset that can be installed through **Plugins → Install from GitHub link**:
+
+1. Open EXTENZA → Plugins → Create plugin and enter the sample ID, name, version, and description.
+2. Paste the current `plugin/main.js` source and select only the capabilities the starter needs.
+3. Choose **Build & export**. EXTENZA signs the package with the local Android Keystore and asks where to save the signed ZIP.
+4. Upload that exact ZIP as an asset on a GitHub Release in a public repository.
+5. In EXTENZA, choose **Install from GitHub link** and paste the public repository or release URL.
+6. Review the publisher fingerprint and every requested permission. The downloaded plugin remains disabled until the user confirms the trust and permission decisions.
+
+The signing identity belongs to the device that created the package. A different device must independently review and trust the displayed publisher fingerprint. Never upload a private key or keystore password.
+
+To test only on the current device without publishing, use **Build & install** instead.
+
 ## Package and trust
 
 The manifest follows EXTENZA manifest v1. File sizes and SHA-256 digests cover the exact UTF-8 bytes of each payload file. The package validator checks the ZIP structure, manifest, declared capabilities, file inventory, sizes, and hashes.
