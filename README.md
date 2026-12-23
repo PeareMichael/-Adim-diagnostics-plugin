@@ -25,9 +25,15 @@ plugin/
 
 ## Runtime and lifecycle
 
-EXTENZA currently evaluates `plugin/main.js` inside its isolated JavaScriptSandbox runtime. The host injects a frozen `extenza.request(capabilityId, capabilityVersion, payload)` API. The sample exposes `AdminDiagnosticsPlugin.onStart()`, `onStop()`, and small example methods.
+EXTENZA evaluates `plugin/main.js` inside its isolated JavaScriptSandbox runtime and injects a frozen `extenza.request(capabilityId, capabilityVersion, payload)` API.
 
-The host currently starts the plugin by evaluating its entry point and stops it by closing the isolated runtime. It does **not** yet dispatch formal start/stop callbacks or render arbitrary plugin HTML. The sample's optional `ui.panel.show` request is a constrained native dialog, not a plugin-owned screen. The `plugin/ui/` folder is a placeholder for any future richer UI contract.
+The version-1 lifecycle contract is host-dispatched:
+- The plugin entry point defines a plain object at `globalThis.extenzaPlugin`.
+- The host invokes its optional async `onStart()` after the signed entry point has loaded.
+- On Stop, the host invokes optional async `onStop()` with a strict two-second deadline, then closes the isolated runtime. Stop callbacks are best-effort and must not rely on host capability requests.
+- Missing callbacks are valid. A failed or timed-out start fails the plugin start; a failed or timed-out stop never prevents sandbox termination.
+
+The sample also exposes `AdminDiagnosticsPlugin` as a friendly alias for its developer-facing methods. Its optional `ui.panel.show` request is a constrained native dialog, not a plugin-owned screen. The `plugin/ui/` folder remains a placeholder for any future richer UI contract.
 
 ## Try the starter from the EXTENZA app
 
