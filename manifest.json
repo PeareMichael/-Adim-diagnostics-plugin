@@ -3,7 +3,7 @@
   "id": "com.extenza.admin-diagnostics",
   "version": "0.1.0",
   "name": "Admin Diagnostics",
-  "description": "Minimal starter framework for an EXTENZA admin, testing and diagnostics plugin.",
+  "description": "A working, privacy-conscious EXTENZA diagnostics starter with four baseline checks.",
   "publisher": {
     "id": "com.extenza.samples",
     "displayName": "EXTENZA Sample Plugins"
@@ -19,37 +19,22 @@
   },
   "requestedCapabilities": [
     {
-      "id": "browser.navigation.read",
-      "version": 1,
-      "reason": "Show a minimal, privacy-preserving current-page connection summary."
-    },
-    {
-      "id": "storage.plugin.read",
-      "version": 1,
-      "reason": "Load this plugin's own sample settings."
-    },
-    {
-      "id": "storage.plugin.write",
-      "version": 1,
-      "reason": "Save this plugin's own sample settings."
-    },
-    {
       "id": "ui.panel.show",
       "version": 1,
-      "reason": "Display a small, host-rendered starter information panel when the user grants the capability."
+      "reason": "Display the diagnostic results in EXTENZA's bounded, host-rendered native information panel."
     }
   ],
   "dependencies": [],
   "files": [
     {
       "path": "plugin/main.js",
-      "size": 2599,
-      "sha256": "c132e413e5e0df00bf5ad2df3020501d9b371edbe8d59b7712dd866ee2ce22a2"
+      "size": 6266,
+      "sha256": "ad029f02d4e6cbf0afd0d8944440529a8a3f550f8ba182ab8f7cb704683b2c15"
     },
     {
       "path": "plugin/ui/README.md",
-      "size": 641,
-      "sha256": "306359c596b9cfb47ba9e7820628eb2a1ee06bfab6061f13e3dc6512f4f80735"
+      "size": 481,
+      "sha256": "cf17b211bef9ae2e1725fcefbffbb86754f9ccf833e695db38a460e4343116b2"
     }
   ],
   "dataSchemaVersion": 1
