@@ -51,11 +51,10 @@
     return summary;
   }
 
-  // Convention for a future host lifecycle callback. The current EXTENZA
-  // runtime terminates the isolated session on Stop; it does not call this.
+  // Host-dispatched lifecycle callback. Keep cleanup local to this sandbox;
+  // the host closes the runtime after this callback returns or times out.
   function onStop() {
-    // Release plugin-owned timers/listeners here when lifecycle callbacks
-    // become part of the versioned host API.
+    // Release plugin-owned timers/listeners here before the sandbox closes.
   }
 
   const pluginApi = Object.freeze({
