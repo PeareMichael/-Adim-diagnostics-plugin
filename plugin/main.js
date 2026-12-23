@@ -41,7 +41,12 @@
   async function onStart() {
     // Minimal example check: read only the host-approved origin summary.
     // No page DOM, cookies, credentials, full URL, or history are requested.
-    const summary = await readCurrentPageSummary();
+    let summary = { available: false };
+    try {
+      summary = await readCurrentPageSummary();
+    } catch (_) {
+      // The panel remains independently usable when navigation access is denied.
+    }
     await showStarterPanel();
     return summary;
   }
