@@ -1,96 +1,45 @@
-# Admin Diagnostics — EXTENZA sample plugin
+# EXTENZA Admin Diagnostics v0.1.0 — Working Starter
 
-Admin Diagnostics is the reference plugin for EXTENZA's **shared diagnostics foundation**. The same lightweight diagnostics contract and runner will be reusable by future plugins, while each plugin supplies checks for its own features. Future plugins will not need to install or depend on the full Admin Diagnostics plugin.
+This is the first working Admin Diagnostics milestone. It provides four baseline checks, a normalized result format, safe startup/stop behaviour, and a bounded native information-panel report.
 
-This remains a deliberately small starter framework, not a complete diagnostics suite. The shared engine, normalized check results, dashboard integration, and reuse demonstration are planned implementation work; they are not yet claimed as complete.
+## What it checks
 
-## Shared diagnostics design
+- EXTENZA host capability bridge availability.
+- Embedded plugin identity and semantic version.
+- Whether the host invoked the plugin start lifecycle callback.
+- Whether the starter's requested capability scope remains limited to \`ui.panel.show\`.
 
-See [Shared Diagnostics Foundation](docs/SHARED_DIAGNOSTICS_DESIGN.md) for the approved architecture, security boundaries, v1 runtime constraints, reuse model, and acceptance criteria.
+It also reports the declared EXTENZA API compatibility range. The current EXTENZA v1 plugin API does not expose the installed host's exact API version, so the plugin does not pretend to measure it.
 
-The key design rules are:
+## Privacy and permissions
 
-- One shared check/result contract and bounded runner pattern.
-- Plugin-specific checks are added by each plugin.
-- Admin Diagnostics is the central dashboard for deeper testing and troubleshooting.
-- The shared core does not grant permissions or bypass the native broker.
-- Each plugin remains independently installable; it does not depend on Admin Diagnostics being installed.
-- Until EXTENZA provides a versioned shared-module loader, each plugin bundles the approved shared core into its own entry point.
-- Plugin IDs, publisher identities, and signing keys remain distinct.
+The only requested capability is \`ui.panel.show\` v1. The plugin does not request navigation, storage, network, history, page DOM, cookies, credentials, arbitrary files, or device information. Diagnostic results are displayed through the host's plain-text native information panel. If the user denies that capability, startup continues and the report remains available to the runtime caller.
 
-## Current EXTENZA v1 capabilities demonstrated
+## Automated tests
 
-- `browser.navigation.read` v1 — reads only the current page's HTTP(S) origin and whether the connection is HTTPS.
-- `storage.plugin.read` v1 — reads this plugin's own namespaced value.
-- `storage.plugin.write` v1 — writes this plugin's own namespaced value.
-- `ui.panel.show` v1 — asks EXTENZA to render a bounded plain-text native information panel; the host does not load plugin HTML.
+Requires Node.js 20 or later; no third-party packages are needed.
 
-Every request goes through EXTENZA's native permission broker. Declare only capabilities the plugin needs, explain each reason, and expect requests to be rejected unless the user has granted them.
+\`\`\`sh
+npm test
+npm run validate
+\`\`\`
 
-## Structure
+## Install on the current device
 
-~~~
-manifest.json
-plugin/
-  main.js
-  ui/
-    README.md
-docs/
-  SHARED_DIAGNOSTICS_DESIGN.md
-~~~
+The repository contains source and tests, not a signed installable EXTENZA package. To create a trusted local test install:
 
-## Runtime and lifecycle
+1. Open EXTENZA → Plugins → Create plugin.
+2. Enter ID \`com.extenza.admin-diagnostics\`, name \`Admin Diagnostics\`, version \`0.1.0\`, and the description in \`manifest.json\`.
+3. Paste \`plugin/main.js\` into the JavaScript entry-point field.
+4. Enable only **Show host-rendered information panels** (\`ui.panel.show\`).
+5. Choose **Build & install**. EXTENZA signs locally using the Android Keystore publisher identity on your device.
+6. Review the publisher fingerprint and capability request, then start the plugin.
 
-EXTENZA evaluates `plugin/main.js` inside its isolated JavaScriptSandbox runtime and injects a frozen `extenza.request(capabilityId, capabilityVersion, payload)` API.
+Never upload or share the private signing key or keystore password. A signed production GitHub release is a separate step and requires explicit release approval.
 
-The version-1 lifecycle contract is host-dispatched:
-- The plugin entry point defines a plain object at `globalThis.extenzaPlugin`.
-- The host invokes its optional async `onStart()` after the signed entry point has loaded.
-- On Stop, the host invokes optional async `onStop()` with a strict two-second deadline, then closes the isolated runtime. Stop callbacks are best-effort and must not rely on host capability requests.
-- Missing callbacks are valid. A failed or timed-out start fails the plugin start; a failed or timed-out stop never prevents sandbox termination.
+## Current limitations
 
-The sample also exposes `AdminDiagnosticsPlugin` as a friendly alias for its developer-facing methods. Its optional `ui.panel.show` request is a constrained native dialog, not a plugin-owned screen. The `plugin/ui/` folder remains a placeholder for any future richer UI contract.
-
-## Try the starter from the EXTENZA app
-
-The repository contains source, not a signed `.extenza` archive. For a local first run:
-
-1. Open EXTENZA and open **Plugins**.
-2. Choose **Create plugin**.
-3. Use ID `com.extenza.admin-diagnostics`, name `Admin Diagnostics`, version `0.1.0`, and the short description from the manifest.
-4. Paste the contents of `plugin/main.js` into the JavaScript entry-point field.
-5. Enable **Read current page origin** and **Show host-rendered information panels**. Enable plugin storage read/write only if you want to exercise those example methods.
-6. Choose **Build & install**. EXTENZA signs the package with the device's Android Keystore publisher key and installs it locally.
-7. Review each requested capability. Grant only what you intend to test, then start the plugin. The starter panel should identify the plugin as its source. The panel can still appear if navigation access is denied.
-
-This in-app route creates a local publisher identity on that device; it does not impersonate the sample repository's `com.extenza.samples` publisher. The repository deliberately contains no private key and no pre-signed archive.
-
-## Publish a GitHub-installable package
-
-For a release asset that can be installed through **Plugins → Install from GitHub link**:
-
-1. Open EXTENZA → Plugins → Create plugin and enter the sample ID, name, version, and description.
-2. Paste the current `plugin/main.js` source and select only the capabilities the starter needs.
-3. Choose **Build & export**. EXTENZA signs the package with the local Android Keystore and asks where to save the signed ZIP.
-4. Upload that exact ZIP as an asset on a GitHub Release in a public repository.
-5. In EXTENZA, choose **Install from GitHub link** and paste the public repository or release URL.
-6. Review the publisher fingerprint and every requested permission. The downloaded plugin remains disabled until the user confirms the trust and permission decisions.
-
-The signing identity belongs to the device that created the package. A different device must independently review and trust the displayed publisher fingerprint. Never upload a private key or keystore password.
-
-To test only on the current device without publishing, use **Build & install** instead.
-
-## Package and trust
-
-The manifest follows EXTENZA manifest v1. File sizes and SHA-256 digests cover the exact UTF-8 bytes of each payload file. The package validator checks the ZIP structure, manifest, declared capabilities, file inventory, sizes, and hashes.
-
-A valid package is not automatically trusted or runnable. EXTENZA's runtime requires a publisher signature verified against a currently trusted publisher key, and capability grants remain separate. This repository intentionally contains no private signing key and no fabricated signature. Follow the publisher enrollment/signing process in the EXTENZA project before attempting a trusted runtime install.
-
-## Safe extension rules
-
-- Do not access Android APIs, browser cookies, credentials, page DOM, full browsing history, or arbitrary files.
-- Do not create a privileged bridge in the open-web WebView.
-- Do not add capabilities to the manifest without a real feature need and host support.
-- Treat all plugin input and capability results as untrusted.
-- Keep diagnostics minimal and redact sensitive values.
-- Keep this plugin separate from EXTENZA browser-core code.
+- The host v1 UI is a native information panel, not a custom dashboard or HTML screen.
+- Exact installed host API version is not exposed to plugins.
+- This is a starter diagnostics release, not the complete diagnostics engine or security suite.
+- Automated tests do not substitute for installation and runtime testing on your device.
