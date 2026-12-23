@@ -10,11 +10,30 @@ Admin Diagnostics is the reference implementation for a small, reusable diagnost
 
 ### 1. Shared diagnostics core
 
-Each plugin uses the same small diagnostics contract and runner:
+Each plugin uses the same small diagnostics contract and runner.
 
-- Register checks with a stable check ID, title, category, and short explanation.
-- Run checks individually or as a selected group.
-- Return one normalized result shape with status, summary, and safe supporting details.
+A check definition contains:
+
+- `id`: stable, plugin-scoped identifier;
+- `title`: short user-facing name;
+- `category`: a consistent grouping such as runtime, permissions, storage, compatibility, or feature;
+- `description`: what the check verifies;
+- `run()`: an async check function that returns a normalized result.
+
+The normalized result shape is:
+
+~~~json
+{
+  "id": "plugin.example.runtime-start",
+  "status": "pass",
+  "summary": "Plugin runtime started successfully.",
+  "details": []
+}
+~~~
+
+The allowed status values are `pass`, `warn`, `fail`, and `skip`. The `details` field is optional and contains only short, non-sensitive diagnostic messages. A runner-level exception or timeout is converted into a `fail` result for that check; a missing permission or unavailable optional capability should normally be reported as `skip` or `warn`, not misrepresented as a host failure.
+
+Checks can be run individually or as a selected group. Results must use this same shape across plugins.
 - Handle unavailable capabilities, denied permissions, timeouts, and unsupported host versions as explicit outcomes.
 - Keep checks isolated: one failed check must not prevent unrelated checks from completing.
 - Keep execution bounded and avoid unbounded loops, background polling, or hidden work.
@@ -54,7 +73,7 @@ Do not copy publisher private keys, package signatures, or plugin identities whe
 
 ## EXTENZA v1 implementation boundary
 
-The current plugin runtime evaluates the declared JavaScript entry point in an isolated sandbox and injects the ext​enza.request(capabilityId, capabilityVersion, payload) host API. Do not assume that separate plugin files can be imported or executed as modules.
+The current plugin runtime evaluates the declared JavaScript entry point in an isolated sandbox and injects the extenza.request(capabilityId, capabilityVersion, payload) host API. Do not assume that separate plugin files can be imported or executed as modules.
 
 Until EXTENZA exposes a separately versioned shared-module loader, the reusable core must be bundled into each plugin's own entry point from the approved reference implementation. This avoids a runtime dependency on Admin Diagnostics and keeps each plugin independently installable. A future host-provided shared library would require its own versioned API and security review.
 
