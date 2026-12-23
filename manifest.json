@@ -43,8 +43,8 @@
   "files": [
     {
       "path": "plugin/main.js",
-      "size": 2519,
-      "sha256": "957f5b4924131ff2a32f6fd2225afa6da4833832bd71f3fc59b8f8eda6248385"
+      "size": 2599,
+      "sha256": "c132e413e5e0df00bf5ad2df3020501d9b371edbe8d59b7712dd866ee2ce22a2"
     },
     {
       "path": "plugin/ui/README.md",
