@@ -361,3 +361,153 @@ To protect delivery speed, do not let these delay the first useful diagnostics p
 The immediate next action is **v0.1 repository and host-contract inspection**. Establish the actual baseline and identify the smallest safe implementation slice. Do not assume the existing starter is fully working until its tests and EXTENZA integration have been verified.
 
 This roadmap preserves the original six-phase Master Plugin Template vision—universal foundation, diagnostics, specialist modules, generator, security/quality and independent proof—while changing the delivery order to reach working, testable releases sooner.
+
+
+## 10. User-approved ten-stage delivery sequence and governance update (23 December 2026)
+
+This section records the user's subsequent approval of the ten-stage incremental delivery sequence and the complete development rules. It supplements the six-phase architecture and ten-step architectural order above. Where the earlier seven-milestone packaging outline conflicts with the ten-stage sequence below, use the ten-stage sequence as the current user-approved delivery roadmap. Related work should still be batched efficiently; do not create unnecessary intermediate builds.
+
+### 10.1 User-approved staged plugin releases
+
+1. **v0.1 — Diagnostics Starter:** installable plugin foundation, identity/manifest validation, lifecycle checks, basic host compatibility information, simple diagnostics screen, standard results and safe error handling.
+2. **v0.2 — Diagnostics Test Runner:** test registry, IDs/categories, individual and batch execution, standard statuses, bounded execution, timeout and error handling.
+3. **v0.3 — Compatibility Diagnostics:** host API, capability/permission, Android runtime, JavaScriptSandbox and lifecycle compatibility checks; graceful degradation.
+4. **v0.4 — Security & Package Diagnostics:** manifest/package integrity, signature and publisher trust status, capability declarations/grants, dependency and schema validation, update/downgrade safety.
+5. **v0.5 — Performance & Stability Diagnostics:** bounded execution measurements, safely available resource/storage information, timeout/error tracking and stability history.
+6. **v0.6 — Complete Diagnostics Dashboard:** overall health, category views, history/comparisons, privacy-safe reports, repair recommendations and safe diagnostic mode. Automatic repairs remain off unless separately approved.
+7. **v0.7 — Universal Diagnostics Library:** reusable versioned check/result contract, shared test library, bounded runner, compatibility checker and plugin-specific checks.
+8. **v0.8 — Specialist Module Support:** optional AI, trading, automation, developer and website/application diagnostics interfaces.
+9. **v0.9 — Master Template Generator:** configure plugin identity and capabilities, select modules, generate source/tests/docs, validate and package.
+10. **v1.0 — Master Plugin Foundation:** complete universal framework, shared diagnostics engine, test library, compatibility/security framework, specialist interfaces, template generator, documentation, migration/versioning rules and independent validation.
+
+Every stage is a working milestone with an installable, versioned plugin ZIP, automated tests, relevant regression tests, package validation, release notes and clearly stated evidence. Preserve prior known-good releases. Build the smallest genuinely useful version first, reuse tested components, batch related work, automate repeatable checks and avoid duplicate implementations.
+
+### 10.2 APK policy
+
+Plugin ZIPs and EXTENZA APKs are separate deliverables. Use the existing EXTENZA APK for plugin-only changes. Rebuild the host APK only when inspection proves a genuine, narrowly scoped host-side change is required. Explain the reason and obtain approval for scope-changing host modifications. Do not rebuild at every plugin milestone. Preserve the existing browser, sandbox, permission broker and release workflow.
+
+### 10.3 Complete approved development rules
+
+**1. Small, complete releases**
+- Build small, complete, independently usable plugin releases.
+- Each release must work before advancing.
+- Preserve previous working releases and avoid unnecessary redesign.
+
+**2. Testing alongside development**
+- Build automated tests alongside every feature and update the suite at every release.
+- Run new tests and relevant regression tests.
+- Validate structure, manifest, permissions, compatibility and package integrity.
+- Distinguish automated, package, simulator, host-installation and physical-device evidence.
+- Never claim success without evidence.
+
+**3. Plugin release requirements**
+- Produce an installable plugin ZIP at each agreed milestone, with version and change record.
+- Keep plugins independently installable; Admin Diagnostics remains optional.
+- Reuse shared diagnostics functionality without unnecessary dependencies.
+
+**4. APK development**
+- Prioritise plugin development over unnecessary browser APK updates.
+- Rebuild EXTENZA only for a genuine host requirement and explain why.
+- Preserve the working browser and release process.
+- Keep plugin and APK releases separate.
+
+**5. Security and architecture**
+- Preserve the sandbox and permission broker.
+- Use least-privilege, default-off permissions.
+- Never bypass host security restrictions.
+- Keep the shared foundation lightweight and modular.
+- Use versioned interfaces and controlled compatibility changes.
+
+**6. Autonomous development**
+- Make routine technical, architectural, implementation, testing and sequencing decisions autonomously.
+- Minimise interruptions and unnecessary questions; document decisions and rationale.
+- Ask approval before irreversible actions, spending, credentials or sensitive access, deployment/public release, or scope-changing additions.
+- Surface genuine blockers.
+
+**7. Project records and transparency**
+- Maintain authoritative records in the appropriate GitHub repository.
+- Record decisions, progress, approvals, evidence, failures, fixes and next actions.
+- Verify repository writes by read-back and exact branch/commit.
+- Never claim a save or test without verification.
+
+**8. Definition of done**
+- Define acceptance criteria before each release.
+- Call a release complete only when required features work, automated tests and package validation pass, installation/operation are verified where practical, limitations are documented and it is ready for user testing.
+
+**9. Installation, updates and rollback**
+- Test fresh installation, upgrade and removal.
+- Preserve settings/data during supported updates.
+- Detect incompatible upgrades before installation.
+- Provide recovery/rollback routes.
+- Never silently overwrite a working release.
+
+**10. Signing and release integrity**
+- Use EXTENZA's supported signing process.
+- Never invent, expose or copy private signing keys.
+- Verify signatures and publisher fingerprints.
+- Record version and checksum.
+- Clearly distinguish unsigned development packages from production-ready releases.
+
+**11. Compatibility management**
+- Record supported EXTENZA host API versions.
+- Test compatibility before introducing APIs.
+- Gracefully handle missing capabilities.
+- Preserve backward compatibility wherever practical.
+
+**12. Data protection**
+- Collect only diagnostic information that is necessary.
+- Exclude credentials, private browsing information and personal data from reports.
+- Make report export user-controlled.
+- Explain collection and avoid unnecessary retention.
+
+**13. User experience**
+- Maintain a consistent, professional interface.
+- Show understandable results and distinguish passed, failed, warning and not-tested.
+- Explain failures and recommended next steps.
+- Keep specialist features optional and modular.
+
+**14. Failure management**
+- Record failures and causes.
+- Fix root causes and add regression tests for significant bugs.
+- Block progression when critical security or stability issues remain.
+- Preserve the last known-good release.
+
+**15. Documentation and handover**
+Every release includes installation instructions, feature list, version/compatibility information, permissions/capabilities, test results, known limitations, change history, and upgrade/rollback instructions.
+
+**16. No unfinished handovers**
+- Never present a prototype, incomplete package or unverified build as finished.
+- State what is complete, what was tested, what remains untested, known limitations and the user's next action.
+
+### 10.4 Faster working method
+
+For each milestone:
+1. Inspect current source, history and host contract before coding.
+2. Reuse existing working functionality and host APIs.
+3. Implement one coherent feature group together with its tests.
+4. Batch related changes and avoid unnecessary intermediate builds.
+5. Run focused tests, then the relevant full regression suite.
+6. Fix failures before declaring the milestone ready.
+7. Validate and package the plugin.
+8. Install and verify in EXTENZA where practical.
+9. Record exact source commit, artifact checksum, test evidence and limitations.
+10. Advance only when the acceptance gate is met.
+
+### 10.5 User decision checklist — only genuine user choices
+
+Routine engineering choices are delegated to the assistant. The user should only be asked to decide the following when the relevant gate is reached:
+
+- [ ] **D1 — First v0.1 test handoff:** approve the proposed first installable development ZIP for personal installation/testing once automated and package checks pass.
+- [ ] **D2 — Host/API changes:** approve any necessary EXTENZA APK or host API change after the exact reason, scope and security impact are explained. If no host change is needed, no decision is required.
+- [ ] **D3 — Data/export policy exceptions:** approve any proposed diagnostic data collection or report content beyond the privacy-minimal defaults. Default is no extra collection.
+- [ ] **D4 — Automatic repair:** decide separately if automatic repairs are ever wanted. Default remains disabled; recommendations only.
+- [ ] **D5 — Specialist module scope:** approve any genuinely new specialist capability or external integration that expands scope, permissions, data access or cost. Routine implementation within already approved interfaces is autonomous.
+- [ ] **D6 — Signing/release credentials:** provide or configure credentials only through the supported secure signing process if a production signing step requires user action. Never share private keys in chat.
+- [ ] **D7 — Public production release/deployment:** approve publication or deployment of production releases. Test ZIP handoffs are not treated as public production releases.
+- [ ] **D8 — Material scope change:** decide only when a proposal changes the approved purpose, architecture, user data access, cost or security posture.
+
+The assistant must not ask the user to choose routine code structure, function names, UI details, test implementation, dependency reuse, bug fixes, ordinary version sequencing or documentation wording. Make those decisions autonomously within this plan.
+
+### 10.6 Current status and immediate next action
+
+No implementation or test completion is implied by this plan update. The next engineering action is to inspect and verify the current Admin Diagnostics repository state and EXTENZA host contract, record the baseline branch/commit and test evidence, then implement v0.1. The user is not required to make routine technical choices before this inspection.
