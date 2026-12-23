@@ -1,0 +1,51 @@
+{
+  "manifestVersion": 1,
+  "id": "com.extenza.admin-diagnostics",
+  "version": "0.1.0",
+  "name": "Admin Diagnostics",
+  "description": "Minimal starter framework for an EXTENZA admin, testing and diagnostics plugin.",
+  "publisher": {
+    "id": "com.extenza.samples",
+    "displayName": "EXTENZA Sample Plugins"
+  },
+  "entry": "plugin/main.js",
+  "runtime": {
+    "name": "extenza-js",
+    "apiVersion": "1"
+  },
+  "apiCompatibility": {
+    "minimum": "1.0.0",
+    "maximumExclusive": "2.0.0"
+  },
+  "requestedCapabilities": [
+    {
+      "id": "browser.navigation.read",
+      "version": 1,
+      "reason": "Show a minimal, privacy-preserving current-page connection summary."
+    },
+    {
+      "id": "storage.plugin.read",
+      "version": 1,
+      "reason": "Load this plugin's own sample settings."
+    },
+    {
+      "id": "storage.plugin.write",
+      "version": 1,
+      "reason": "Save this plugin's own sample settings."
+    }
+  ],
+  "dependencies": [],
+  "files": [
+    {
+      "path": "plugin/main.js",
+      "size": 1849,
+      "sha256": "0e7f87d9d4002f118f712b491580fe01fd44bc170eb0367498b7fe75745916ea"
+    },
+    {
+      "path": "plugin/ui/README.md",
+      "size": 527,
+      "sha256": "f8a9187e4f12c0d27dc719e9d35c42710d7a76a735598d34c55736ff863a3a3b"
+    }
+  ],
+  "dataSchemaVersion": 1
+}
