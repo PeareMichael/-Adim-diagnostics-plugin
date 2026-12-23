@@ -511,3 +511,24 @@ The assistant must not ask the user to choose routine code structure, function n
 ### 10.6 Current status and immediate next action
 
 No implementation or test completion is implied by this plan update. The next engineering action is to inspect and verify the current Admin Diagnostics repository state and EXTENZA host contract, record the baseline branch/commit and test evidence, then implement v0.1. The user is not required to make routine technical choices before this inspection.
+
+### 10.7 User-approved project-wide decisions (23 December 2026)
+
+The user selected the recommended option for all fourteen project-wide decisions. These are active governance defaults:
+
+1. **Release format:** Deliver an installable plugin ZIP at every milestone.
+2. **Testing responsibility:** The assistant performs automated tests and package validation; the user installs and tests each milestone release.
+3. **Release frequency:** Deliver one release per completed milestone.
+4. **Host updates:** Rebuild the EXTENZA host APK only when a genuine host-side change is necessary.
+5. **Host compatibility:** Preserve and use the existing host APIs wherever possible.
+6. **APK testing:** Validate any required updated APK before asking the user to install it.
+7. **Permissions:** Least privilege; permissions and capabilities default OFF.
+8. **Private data:** Exclude credentials, private browsing information and sensitive personal data from diagnostics and reports.
+9. **Plugin signing:** Use the supported signing process; private signing keys remain under the user's control and must never be shared in chat.
+10. **Automatic repairs:** OFF by default; recommendations only unless separately approved.
+11. **Routine decisions:** The assistant autonomously makes routine technical, architectural, implementation, testing and sequencing decisions.
+12. **Scope changes:** Obtain user approval before materially expanding or changing the agreed scope.
+13. **Public releases:** Obtain user approval before public production publication or deployment. Private test ZIP handoffs are permitted under the agreed milestone workflow.
+14. **Paid services:** Obtain user approval before spending money or creating paid commitments.
+
+These choices operate alongside the sixteen development rules and the staged v0.1–v1.0 delivery roadmap. They do not authorize security exceptions, extra data collection, new permissions, host changes, public production deployment or paid commitments beyond the explicit boundaries above.
