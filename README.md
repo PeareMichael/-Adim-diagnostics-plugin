@@ -9,6 +9,7 @@ It is **not** a complete diagnostics suite and does not add diagnostics features
 - `browser.navigation.read` v1 — reads only the current page's HTTP(S) origin and whether the connection is HTTPS.
 - `storage.plugin.read` v1 — reads this plugin's own namespaced value.
 - `storage.plugin.write` v1 — writes this plugin's own namespaced value.
+- `ui.panel.show` v1 — asks EXTENZA to render a bounded plain-text native information panel; the host does not load plugin HTML.
 
 Every request goes through EXTENZA's native permission broker. Declare only capabilities the plugin needs, explain each reason, and expect requests to be rejected unless the user has granted them.
 
@@ -26,7 +27,7 @@ plugin/
 
 EXTENZA currently evaluates `plugin/main.js` inside its isolated JavaScriptSandbox runtime. The host injects a frozen `extenza.request(capabilityId, capabilityVersion, payload)` API. The sample exposes `AdminDiagnosticsPlugin.onStart()`, `onStop()`, and small example methods.
 
-The host currently starts the plugin by evaluating its entry point and stops it by closing the isolated runtime. It does **not** yet dispatch formal start/stop callbacks or render plugin HTML. The `plugin/ui/` folder is a clearly marked placeholder, not a functioning UI.
+The host currently starts the plugin by evaluating its entry point and stops it by closing the isolated runtime. It does **not** yet dispatch formal start/stop callbacks or render arbitrary plugin HTML. The sample's optional `ui.panel.show` request is a constrained native dialog, not a plugin-owned screen. The `plugin/ui/` folder is a placeholder for any future richer UI contract.
 
 ## Package and trust
 
@@ -45,4 +46,4 @@ A valid package is not automatically trusted or runnable. EXTENZA's runtime requ
 
 ## Current status
 
-Starter skeleton only. No full diagnostics checks, settings screen, UI contribution, telemetry, network access, or automated signing is included.
+Starter skeleton only. It demonstrates a single optional native information-panel request, but includes no full diagnostics checks, settings screen, telemetry, network access, or automated signing. Create and sign a test package from the EXTENZA in-app creator; this repository does not contain a private key or signed installable archive.

@@ -25,10 +25,25 @@
     });
   }
 
+  async function showStarterPanel() {
+    // This is a native host-rendered panel, not plugin HTML or a WebView.
+    // The user must explicitly grant ui.panel.show before it can appear.
+    try {
+      return await extenza.request("ui.panel.show", 1, {
+        title: "Admin Diagnostics · Starter",
+        message: "The plugin runtime is active. This sample demonstrates a bounded native UI contribution. No diagnostics have been collected."
+      });
+    } catch (_) {
+      return { shown: false };
+    }
+  }
+
   async function onStart() {
     // Minimal example check: read only the host-approved origin summary.
     // No page DOM, cookies, credentials, full URL, or history are requested.
-    return readCurrentPageSummary();
+    const summary = await readCurrentPageSummary();
+    await showStarterPanel();
+    return summary;
   }
 
   // Convention for a future host lifecycle callback. The current EXTENZA
@@ -44,7 +59,8 @@
       onStop,
       readCurrentPageSummary,
       loadSampleSettings,
-      saveSampleSettings
+      saveSampleSettings,
+      showStarterPanel
     }),
     writable: false,
     configurable: false
@@ -53,7 +69,6 @@
   // Runtime entry point: evaluation starts the sample. A missing grant causes
   // a typed rejection; it never bypasses the native permission broker.
   onStart().catch(() => {
-    // Keep failures local and quiet; a real plugin may report a redacted,
-    // non-sensitive status through a future approved diagnostics capability.
+    // Keep failures local and quiet; no sensitive data is logged.
   });
 })();

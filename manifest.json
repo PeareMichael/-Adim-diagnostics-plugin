@@ -32,14 +32,19 @@
       "id": "storage.plugin.write",
       "version": 1,
       "reason": "Save this plugin's own sample settings."
+    },
+    {
+      "id": "ui.panel.show",
+      "version": 1,
+      "reason": "Display a small, host-rendered starter information panel when the user grants the capability."
     }
   ],
   "dependencies": [],
   "files": [
     {
       "path": "plugin/main.js",
-      "size": 1849,
-      "sha256": "0e7f87d9d4002f118f712b491580fe01fd44bc170eb0367498b7fe75745916ea"
+      "size": 2367,
+      "sha256": "851bf6fc1268aa60619aa90e0f82a198da5af1f40dd85eca00a77bcb5366178e"
     },
     {
       "path": "plugin/ui/README.md",
