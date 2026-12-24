@@ -42,7 +42,7 @@ GitHub Actions run [51480341164](https://github.com/PeareMichael/-Adim-diagnosti
 - Publisher trust and capability approval on-device.
 - Runtime display of the native information panel and uninstall behaviour on-device.
 
-The source bundle is not a signed installable EXTENZA package. A device-trusted package must be signed locally with the owner's existing Android Keystore identity. No private key is requested or stored. No GitHub release has been created or published.
+The source bundle is not a signed installable EXTENZA package. A device-trusted package must be signed locally with the owner's existing Android Keystore identity. No private key is requested or stored. A public v0.1.0 ZIP release asset now exists, but it is unsigned, has not been device-installed, and its tag does not identify the commit used to build the asset.
 
 ## Next action
 
