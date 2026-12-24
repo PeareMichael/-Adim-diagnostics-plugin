@@ -312,3 +312,44 @@ The exact browser pin remains a review target, not an accepted runtime API. This
 5. Once approved, implement Diagnostics and the template as a clearly separate SYNTAX track with exact host/plugin commit and fixture pins.
 
 **Status:** Cross-review updated with independent schema-validation evidence. No SYNTAX plugin implementation, package, key, signature, release or compatibility claim is created by this addendum.
+
+
+---
+
+## 14. SYNTAX contract 0.2.0 diagnostics extension cross-review — 24 December 2026
+
+**Browser-owned repository:** `PeareMichael/Syntax`  
+**Immutable draft snapshot:** `976054894a36e74fc82be4067c90dde6d38aad82`  
+**Contract:** `syntax.plugin-host 0.2.0-draft`  
+**Host API:** `1.1.0`  
+**Protocol:** `syntax.plugin/1`  
+**Capability catalogue:** `1.1.0-draft`  
+**Fixture set:** `0.2.0-draft`
+
+### New diagnostics contract surface
+
+The revised draft adds `diagnostics.report.present` v1, a default-deny host UI request. It does not expose diagnostic data to plugin code. The host generates and displays the overview/detailed report; Copy is a host action after a user tap and Export uses Android's document picker with user confirmation. The report is read-only and has explicit privacy exclusions.
+
+The exact browser-owned specification is `docs/contracts/DIAGNOSTICS_REPORT_SPECIFICATION.md`. Universal Diagnostics requests only this capability. It is not allowed to read browser internals, plugin inventory, permission state or error records directly.
+
+### Independent reference plugin and template plan
+
+The browser-owned design selects:
+- Universal Diagnostics: host-generated report launcher using `diagnostics.report.present`.
+- Plugin Sandbox Self-Test: a second independently packaged plugin exercising its own private storage, coarse health summary, host-rendered panel and lifecycle.
+- Master template and project generator: `templates/plugin-master/` and `tools/create-plugin/`.
+- Initial source placement: separate plugin directories/packages inside `PeareMichael/Syntax`, each with its own manifest, inventory, tests, package and plugin-specific release stream. No new external repository is required for the proof.
+
+### Validation evidence
+
+Draft snapshot `976054894a36e74fc82be4067c90dde6d38aad82` passed:
+- Python `jsonschema 4.26.0`: 47 schema/semantic/reference checks.
+- Ajv `8.17.1` + `ajv-formats 3.0.1`: four schemas, eight positive fixtures and three negative-schema fixtures.
+- GitHub Actions run [51655578847](https://github.com/PeareMichael/Syntax/actions/runs/51655578847).
+- Full report: `PeareMichael/Syntax/docs/contracts/VALIDATION_RESULTS_2026-12-24-DRAFT-0.2.0.md`.
+
+### Compatibility boundary
+
+This remains a draft and is not owner-accepted. The report capability's foreground/user-initiated enforcement, privacy filtering, native UI, Copy/Export, and revocation are specified but not implemented or device-tested. ZIP parser/corpus, general RFC 8785, publisher trust, production broker, runtime isolation and Android device gates remain open.
+
+This repository remains EXTENZA-owned. Do not modify its EXTENZA manifest, runtime, publisher identity, signing keys, package, releases or source to implement SYNTAX. The cross-review branch is documentation only; no SYNTAX plugin source/package, key, signature, release or merge is created here.
