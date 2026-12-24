@@ -353,3 +353,23 @@ Draft snapshot `976054894a36e74fc82be4067c90dde6d38aad82` passed:
 This remains a draft and is not owner-accepted. The report capability's foreground/user-initiated enforcement, privacy filtering, native UI, Copy/Export, and revocation are specified but not implemented or device-tested. ZIP parser/corpus, general RFC 8785, publisher trust, production broker, runtime isolation and Android device gates remain open.
 
 This repository remains EXTENZA-owned. Do not modify its EXTENZA manifest, runtime, publisher identity, signing keys, package, releases or source to implement SYNTAX. The cross-review branch is documentation only; no SYNTAX plugin source/package, key, signature, release or merge is created here.
+
+
+---
+
+## 15. SYNTAX draft 0.2.0 RFC 8785 cross-language validation update — 24 December 2026
+
+The browser-owned draft's current immutable contract/fixture snapshot is now `106ce5d99fb353eb02d017f53f7c941576d7bca3`. It supersedes the earlier 0.2.0 snapshot `976054894a36e74fc82be4067c90dde6d38aad82` for current contract review; both remain immutable historical pins.
+
+Successful validation run: [51656039200](https://github.com/PeareMichael/Syntax/actions/runs/51656039200), runner/workflow commit `9c63ff85cefacf7cf890ce7e7378f2b8005b387b`.
+
+- Python `jsonschema 4.26.0`, Draft202012Validator and FormatChecker.
+- Ajv `8.17.1` + `ajv-formats 3.0.1`.
+- Python JCS `rfc8785 0.1.4`.
+- Node JCS `canonicalize 5.1.0`.
+- 48 Python schema/semantic/reference checks passed; all four schemas, eight positive fixtures and three negative-schema fixtures passed in the independent Ajv run.
+- Python and Node canonicalized the shared Unicode/control-character/nested-order/numeric vector to byte-identical UTF-8.
+
+This closes the initial cross-implementation JCS vector check and selects the current digest implementation. It is not a full official RFC 8785 vector-suite certification or cryptographic signature test. Hostile ZIP corpus/parser, publisher trust, production broker, runtime isolation and Android device proof remain open.
+
+No EXTENZA source, manifest, publisher identity, signing key, package, release, workflow or branch history is changed by this cross-review. This plugin repository remains an EXTENZA project and is not a SYNTAX implementation repository.
