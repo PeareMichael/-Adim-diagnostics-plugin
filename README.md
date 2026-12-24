@@ -26,19 +26,17 @@ npm run validate
 
 GitHub Actions runs both checks on changes to the plugin source, manifest, scripts, and tests. These checks validate the source repository; they do not create a signed EXTENZA package.
 
-## Install directly from GitHub in EXTENZA
+## Install for personal use in EXTENZA
 
-EXTENZA's GitHub installer installs a **signed plugin ZIP attached to a GitHub Release**. It cannot install the repository's source-code ZIP or a raw JavaScript file.
+This repository currently contains source files only. It has no published release ZIP asset, and no public release is planned for this personal-use handoff.
 
-The release workflow for this plugin is:
+The current EXTENZA development branch adds support for structurally validated unsigned packages. Once that host build has passed its tests, the personal-use ZIP can be imported locally through Plugins → **Import plugin**. EXTENZA checks the archive structure and every declared payload hash, then displays a package and capability review.
 
-1. Keep the source, manifest, tests, and documentation in this repository.
-2. On the target device, use EXTENZA's existing local publisher identity to create and export the signed plugin ZIP. The package must use the same plugin ID and approved `ui.panel.show` v1 capability.
-3. Attach that exact signed ZIP as an asset to a GitHub Release in this repository. Do not upload a private key or keystore.
-4. In EXTENZA, open Plugins → **Install from GitHub link** and paste this repository URL or the release URL: `https://github.com/PeareMichael/-Adim-diagnostics-plugin`.
-5. Review the publisher fingerprint and capability request. Installation remains disabled until the user completes the host's trust and permission steps.
+**Unsigned-package limitation:** the package's publisher name and ID are claims in its manifest; they are not cryptographically authenticated. Review the source before installing. Installation does not enable or run the plugin. Capability grants are separate, user-controlled decisions, and the plugin remains disabled until explicitly enabled.
 
-The source repository URL becomes installable only after a compatible signed ZIP release asset exists. A GitHub-generated source archive is not an installable package. Publishing a public release is a separate action and must be explicitly approved.
+The **Install from GitHub link** route requires a compatible plugin ZIP attached to a GitHub Release. A repository URL, GitHub-generated source archive, or raw JavaScript file is not itself an installable plugin package. Do not treat this source repository URL as an install link until a compatible release asset exists.
+
+No signing keys, APK signing, public release, or publisher-key enrolment are required for this unsigned personal-use package. Do not add credentials or private keys to this repository.
 
 ## Current limitations
 
