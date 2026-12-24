@@ -408,3 +408,19 @@ Zip4j was not selected as the first candidate because multiple 2026 archive pars
 Exact SYNTAX record: `PeareMichael/Syntax/docs/contracts/ZIP_PARSER_CANDIDATE_AND_STRICT_PROFILE.md`.
 
 This cross-review does not alter EXTENZA source, manifests, packages, publisher identity or keys. No plugin source, extraction, signing or release was performed.
+
+
+---
+
+## 18. SYNTAX Commons Compress structural ZIP probe result — 24 December 2026
+
+The disposable JVM proof using Apache Commons Compress `1.28.0` succeeded in GitHub Actions run [51657408249](https://github.com/PeareMichael/Syntax/actions/runs/51657408249).
+
+- Positive control passed strict structural preflight.
+- All 26 indexed cases expected to reject before extraction were rejected.
+- The remaining 16 cases were accepted at the ZIP-structure stage and correctly deferred to manifest/publisher/trust/API/data-migration/streaming validation.
+- No payload extraction, plugin execution, signature verification or Android runtime occurred.
+
+The proof harness is test-only under `PeareMichael/Syntax/tools/zip-parser-probe/`. It is not production parser acceptance. The 42 archives were generated in a temporary CI directory and were not uploaded or committed.
+
+The EXTENZA repository remains unchanged in source and signing material. No EXTENZA package, publisher identity, key, release or merge action occurred.
