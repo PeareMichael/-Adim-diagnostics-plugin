@@ -424,3 +424,20 @@ The disposable JVM proof using Apache Commons Compress `1.28.0` succeeded in Git
 The proof harness is test-only under `PeareMichael/Syntax/tools/zip-parser-probe/`. It is not production parser acceptance. The 42 archives were generated in a temporary CI directory and were not uploaded or committed.
 
 The EXTENZA repository remains unchanged in source and signing material. No EXTENZA package, publisher identity, key, release or merge action occurred.
+
+
+---
+
+## 19. SYNTAX full 42-case package-stage reference probe — 24 December 2026
+
+Latest successful GitHub Actions run: [51658121764](https://github.com/PeareMichael/Syntax/actions/runs/51658121764), runner/workflow commit `3b2baea570181d27ac6bc199f35461ec9e744ab2`.
+
+- Commons Compress 1.28.0 structural probe rejected all 26 cases expected before extraction.
+- Python package-stage reference probe rejected all 16 deferred cases, including two bounded streaming cases for file size and compression ratio.
+- Positive control passed structure and package shape only with an explicit signature-verifier test stub.
+- Payloads were streamed in memory; no archive-controlled paths were extracted to disk.
+- All 42 binary vectors were generated transiently in CI and were not uploaded or committed.
+
+This is expected-phase reference coverage, not production parser/admission acceptance. No real Ed25519 verification, key lifecycle, production filesystem extraction, plugin execution, Android runtime or device test occurred. The draft remains unaccepted.
+
+No EXTENZA source, manifest, publisher identity, key, package or release was changed.
