@@ -393,3 +393,18 @@ Successful GitHub Actions run [51656770770](https://github.com/PeareMichael/Synt
 The corpus files were transient in CI and not persisted. No parser was run against the malformed archives. No real key or signature was created. Publisher trust, rotation/revocation and anti-rollback are designs only; no signing or release operation occurred.
 
 This compatibility branch remains documentation-only. Do not copy any of these draft SYNTAX concepts into EXTENZA source without a separate migration decision. No EXTENZA source, manifest, signing identity, key, package or release was changed.
+
+
+---
+
+## 17. SYNTAX ZIP parser candidate and strict admission profile — 24 December 2026
+
+SYNTAX's browser-owned design now selects Apache Commons Compress `1.28.0` as the leading candidate for a disposable JVM parser proof, using file-backed `ZipFile` for central-directory-first metadata. It is not yet a production dependency decision.
+
+The strict wrapper design requires raw EOCD/local-header preflight, local/central consistency, duplicate/overlap rejection, raw path validation, no encryption/ZIP64/multi-disk/symlink/special files, bounded entry count/size/ratio and streaming SHA-256/CRC-32 before activation. The 42 deterministic ZIP vectors generated in CI are intended to test this profile. No parser has yet been run against the corpus.
+
+Zip4j was not selected as the first candidate because multiple 2026 archive parsing/extraction issues affected versions through 2.11.6; the 2.12.0 release contains fixes. This is a design decision only, not a claim that any alternative library is vulnerability-free.
+
+Exact SYNTAX record: `PeareMichael/Syntax/docs/contracts/ZIP_PARSER_CANDIDATE_AND_STRICT_PROFILE.md`.
+
+This cross-review does not alter EXTENZA source, manifests, packages, publisher identity or keys. No plugin source, extraction, signing or release was performed.
