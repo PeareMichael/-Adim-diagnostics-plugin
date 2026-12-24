@@ -4,8 +4,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const ID = /^[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9-]*){2,}$/;
-const SEMVER = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/;
+const ID = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9-]*){2,}$/;
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 
 function fail(message) {
