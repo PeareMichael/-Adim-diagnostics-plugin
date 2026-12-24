@@ -8,7 +8,8 @@
 - Added a privacy-conscious native panel report and graceful permission-denial handling.
 - Added dependency-free Node.js automated tests and strict manifest integrity validation.
 - Added GitHub Actions validation for source tests and manifest/payload checks.
-- Hardened validation for metadata, API compatibility, file inventory, symlink/path traversal, payload hashes and capability scope.
+- Hardened validation for metadata, API compatibility, file inventory, symlink/path traversal (including parent directories and the manifest itself), payload hashes and capability scope.
+- Added regression tests for symlinked payload directories and symlinked manifests.
 - Corrected the UI contract documentation and byte-accurate manifest inventory.
 - Documented the direct GitHub Release asset installation workflow and the distinction between source archives and signed installable packages.
 
