@@ -28,7 +28,7 @@ GitHub Actions runs both checks on changes to the plugin source, manifest, scrip
 
 ## Install for personal use in EXTENZA
 
-This repository currently contains source files only. It has no published release ZIP asset, and no public release is planned for this personal-use handoff.
+This repository contains the EXTENZA source plus a public GitHub Release v0.1.0 ZIP asset. Audit note (24 December 2026): the ZIP is unsigned, has not been verified by installation on a physical device, and its release tag points to a different commit from the starter branch source used by the packaging workflow. Treat the asset as an unverified EXTENZA test package until its provenance and device-install path are independently checked. It is not a SYNTAX package.
 
 The current EXTENZA development branch adds support for structurally validated unsigned packages. Once that host build has passed its tests, the personal-use ZIP can be imported locally through Plugins → **Import plugin**. EXTENZA checks the archive structure and every declared payload hash, then displays a package and capability review.
 
