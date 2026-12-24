@@ -274,3 +274,41 @@ Cross-review target (draft only; not owner-accepted):
 The pinned snapshot includes the manifest, protocol, publisher-statement and capability-catalogue schemas; the machine-readable capability catalogue; validation plan; shared positive/negative JSON vectors; and the 42-case hostile ZIP rejection index. The binary ZIP corpus is explicitly not generated.
 
 The plugin repository must use these exact immutable source references for review and future contract tests. A later accepted contract must receive a new explicit version and new immutable snapshot pin; do not silently follow main or infer compatibility from a moving branch. This pin is not owner acceptance, implementation approval or publisher trust.
+
+
+## 13. Independent browser-contract validation checkpoint — 24 December 2026
+
+Read-only cross-project evidence update; no EXTENZA source, manifest, release, workflow or signing material is changed by this record.
+
+### Exact repository state inspected
+
+- This repository `main`: `bbf7168a66530d5a1de3249b8b2da593860c0289`.
+- This repository `work/v0.1-diagnostics-starter`: `b815fea967df0b0136aec14450e29601fa811365`.
+- GitHub compare: branches are diverged; starter is 35 commits ahead and 7 behind main; merge base `656d36cbb29460c15a8d19273ce935760df66e58`.
+- The main tree contains the EXTENZA manifest and EXTENZA runtime implementation, plus this separately labelled SYNTAX compatibility plan. The starter branch contains EXTENZA-specific source changes, Node tests, validation/release workflows and its progress/test reports.
+- Neither branch was merged, reset, force-pushed or modified by this review. Preserve both histories.
+
+### Browser-owned schema/fixture validation evidence
+
+The SYNTAX browser repository ran its immutable draft snapshot `4daa91791995facc8a329270ec3be495f3f05bfe` through two independent Draft 2020-12 validators:
+
+- Python `jsonschema 4.26.0`, Draft202012Validator and FormatChecker: four schemas passed meta-schema checking; six positive fixtures passed; three negative-schema fixtures were rejected as expected; three semantic-negative vectors were caught by the initial semantic checker.
+- Ajv `8.17.1` with `ajv-formats 3.0.1`: four schemas passed meta-schema validation/compilation; six positive fixtures passed; three negative-schema fixtures were rejected as expected.
+- GitHub Actions run: [51653419183](https://github.com/PeareMichael/Syntax/actions/runs/51653419183), successful.
+- Browser-side full result and explicit limitations: `PeareMichael/Syntax/docs/contracts/VALIDATION_RESULTS_2026-12-24.md`, on validation branch `validation/draft-2020-12`.
+
+### Compatibility interpretation
+
+This improves confidence in the structure of the browser-owned draft only. It does **not** mean the draft contract is owner-accepted or ready for plugin implementation. The semantic checker covers only a subset of the rules; ZIP parser/corpus, publisher trust, signature verification, broker integration, runtime isolation/resource enforcement and physical-device proof remain open.
+
+The exact browser pin remains a review target, not an accepted runtime API. This repository must continue to avoid copying browser-owned schema files into an editable fork. Do not modify the EXTENZA manifest or `plugin/main.js` to resemble SYNTAX. Do not use EXTENZA's publisher ID, runtime global, capabilities, signatures, keys or package artifacts for SYNTAX.
+
+### Next SYNTAX-only work
+
+1. Complete the remaining semantic validator and deterministic hostile ZIP corpus design/test tooling in the browser-owned contract track.
+2. Complete target-device WebView/GeckoView and JavaScriptSandbox evidence, data semantics and publisher-trust design.
+3. Obtain explicit owner acceptance of a versioned browser contract snapshot before implementation.
+4. Confirm the long-term SYNTAX plugin repository placement before creating SYNTAX source or a publisher identity.
+5. Once approved, implement Diagnostics and the template as a clearly separate SYNTAX track with exact host/plugin commit and fixture pins.
+
+**Status:** Cross-review updated with independent schema-validation evidence. No SYNTAX plugin implementation, package, key, signature, release or compatibility claim is created by this addendum.
