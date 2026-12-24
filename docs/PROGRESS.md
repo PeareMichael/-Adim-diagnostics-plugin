@@ -3,7 +3,7 @@
 **Current milestone:** v0.1.0 — Working Starter  
 **Status:** Source checks and strict manifest validation pass in GitHub Actions; owner device-install test pending.  
 **Working branch:** `work/v0.1-diagnostics-starter`  
-**Verified source commit:** `cbcf5de6a926e19291facd1162eed33e841c3de9`  
+**Verified source commit:** `b2dcf456322842831b166b6901171f2bfcd3ca3e`  
 **Base branch:** `main`  
 **No EXTENZA APK changes:** None made from this plugin repository.
 
@@ -22,14 +22,14 @@
 - Graceful behaviour when the capability is denied or the host bridge is unavailable.
 - Strict source manifest validation for required metadata, semantic versions, API compatibility, publisher identity, capability scope, entry inventory, file hashes, symlinks and path traversal.
 - Corrected the UI documentation file and its manifest byte/hash record.
-- Added regression tests for malformed publisher metadata, path traversal, and missing entry inventory.
+- Added regression tests for malformed publisher metadata, path traversal, missing entry inventory, symlinked payload directories and symlinked manifests.
 - Added GitHub Actions to run source tests and manifest validation on the working branch.
 
 ## Test evidence
 
-GitHub Actions run [51479781505](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51479781505), source commit `cbcf5de6a926e19291facd1162eed33e841c3de9`:
+GitHub Actions run [51480341164](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51480341164), source commit `b2dcf456322842831b166b6901171f2bfcd3ca3e`:
 
-- `npm test`: 13 passed, 0 failed.
+- `npm test`: 15 passed, 0 failed.
 - `npm run validate`: passed.
 - Manifest inventory: two payload files validated, including exact size and SHA-256.
 - Capability inventory: only `ui.panel.show` v1.
