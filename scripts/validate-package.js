@@ -15,6 +15,8 @@ function fail(message) {
 function validatePackage(root = path.resolve(__dirname, "..")) {
   const canonicalRoot = fs.realpathSync(root);
   const manifestPath = path.join(canonicalRoot, "manifest.json");
+  const manifestStat = fs.lstatSync(manifestPath);
+  if (manifestStat.isSymbolicLink() || !manifestStat.isFile()) fail("Manifest must be a regular non-symlink file");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 
   for (const field of [
@@ -75,8 +77,15 @@ function validatePackage(root = path.resolve(__dirname, "..")) {
     }
     const full = path.resolve(canonicalRoot, item.path);
     if (!full.startsWith(canonicalRoot + path.sep)) fail("File path escapes repository: " + item.path);
-    const stat = fs.lstatSync(full);
-    if (stat.isSymbolicLink() || !stat.isFile()) fail("File must be a regular non-symlink file: " + item.path);
+    let cursor = canonicalRoot;
+    const segments = item.path.split("/");
+    for (let i = 0; i < segments.length; i++) {
+      cursor = path.join(cursor, segments[i]);
+      const stat = fs.lstatSync(cursor);
+      if (stat.isSymbolicLink()) fail("Symbolic links are not allowed in payload paths: " + item.path);
+      if (i < segments.length - 1 && !stat.isDirectory()) fail("Payload parent is not a directory: " + item.path);
+      if (i === segments.length - 1 && !stat.isFile()) fail("Payload must be a regular file: " + item.path);
+    }
     const real = fs.realpathSync(full);
     if (!real.startsWith(canonicalRoot + path.sep)) fail("File resolves outside repository: " + item.path);
     const bytes = fs.readFileSync(real);
