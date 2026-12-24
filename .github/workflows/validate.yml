@@ -5,6 +5,7 @@ on:
     branches: [main, work/v0.1-diagnostics-starter]
     paths:
       - ".github/workflows/**"
+      - ".gitattributes"
       - "manifest.json"
       - "package.json"
       - "plugin/**"
