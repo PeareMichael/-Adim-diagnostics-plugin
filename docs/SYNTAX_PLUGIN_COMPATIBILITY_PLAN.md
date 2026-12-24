@@ -258,3 +258,19 @@ This section is a compatibility review record, not adoption of the draft as an a
 The browser-owned draft now also includes `contracts/host-contract.json`, `contracts/plugin-capabilities.json`, `schemas/plugin-protocol.schema.json` and `schemas/publisher-statement.schema.json`. Shared fixtures include a publisher-statement shape-only vector and an invalid unknown-protocol-method vector. These are shape/test artefacts only; the publisher fixture has no corresponding signature and establishes no trust.
 
 The plugin-side implementation must consume the exact browser-owned descriptor, schemas and fixture set by immutable commit after owner acceptance. Do not copy the JSON files into this repository as a separately editable source of truth. Independent Draft 2020-12 validation, semantic checks and binary hostile-ZIP tests remain open.
+
+
+### 12.2 Immutable browser contract and fixture pin
+
+Cross-review target (draft only; not owner-accepted):
+- Repository: `PeareMichael/Syntax`
+- Branch snapshot: `main`
+- Immutable snapshot commit: `4daa91791995facc8a329270ec3be495f3f05bfe`
+- Contract: `syntax.plugin-host 0.1.0-draft`
+- Fixture set: `syntax.plugin-contract/0.1.0-draft`
+- Host descriptor blob SHA: `7bd84c02b187a9d630e8c868b68c4be8d67f4e85`
+- Fixture-set index blob SHA: `840aae923e803414c646d816b297f389c0cb13a6`
+
+The pinned snapshot includes the manifest, protocol, publisher-statement and capability-catalogue schemas; the machine-readable capability catalogue; validation plan; shared positive/negative JSON vectors; and the 42-case hostile ZIP rejection index. The binary ZIP corpus is explicitly not generated.
+
+The plugin repository must use these exact immutable source references for review and future contract tests. A later accepted contract must receive a new explicit version and new immutable snapshot pin; do not silently follow main or infer compatibility from a moving branch. This pin is not owner acceptance, implementation approval or publisher trust.
