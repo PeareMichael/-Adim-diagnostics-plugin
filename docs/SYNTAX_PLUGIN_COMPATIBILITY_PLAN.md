@@ -373,3 +373,23 @@ Successful validation run: [51656039200](https://github.com/PeareMichael/Syntax/
 This closes the initial cross-implementation JCS vector check and selects the current digest implementation. It is not a full official RFC 8785 vector-suite certification or cryptographic signature test. Hostile ZIP corpus/parser, publisher trust, production broker, runtime isolation and Android device proof remain open.
 
 No EXTENZA source, manifest, publisher identity, signing key, package, release, workflow or branch history is changed by this cross-review. This plugin repository remains an EXTENZA project and is not a SYNTAX implementation repository.
+
+
+---
+
+## 16. SYNTAX publisher trust, hostile ZIP generation and update-flow design — 24 December 2026
+
+The browser-owned draft 0.2.0 work now includes:
+- `docs/contracts/PUBLISHER_TRUST_AND_UPDATE_SECURITY.md`: Ed25519/JCS statement binding, explicit unknown-publisher trust, key rotation/revocation, local trust state, anti-rollback and GitHub-as-transport-only rules.
+- `docs/architecture/BROWSER_AND_PLUGIN_UPDATE_FLOW.md`: stable GitHub release checks, private staging, APK identity/signer continuity, Android installer handoff, independent plugin updates and atomic recovery.
+- `tools/generate_hostile_zip_corpus.py`: deterministic generator for all 42 indexed hostile ZIP vectors.
+
+Successful GitHub Actions run [51656770770](https://github.com/PeareMichael/Syntax/actions/runs/51656770770), immutable contract snapshot `17c250fa37a966c8877d43b498a2c2bf46481456`, runner/workflow commit `3f284fe335ea72e68bf94c021f4a7d9cbca5c119`:
+- 48 primary Python checks passed.
+- Four schemas, eight positive fixtures and three negative-schema fixtures passed independent Ajv.
+- Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0` produced identical canonical bytes for the shared vector.
+- All 42 binary ZIP cases were generated twice and hash-compared; the positive control passed ZIP CRC validation.
+
+The corpus files were transient in CI and not persisted. No parser was run against the malformed archives. No real key or signature was created. Publisher trust, rotation/revocation and anti-rollback are designs only; no signing or release operation occurred.
+
+This compatibility branch remains documentation-only. Do not copy any of these draft SYNTAX concepts into EXTENZA source without a separate migration decision. No EXTENZA source, manifest, signing identity, key, package or release was changed.
