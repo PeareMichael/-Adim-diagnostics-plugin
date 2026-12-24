@@ -1,0 +1,45 @@
+name: Admin Diagnostics validation
+
+on:
+  push:
+    branches: [main, work/v0.1-diagnostics-starter]
+    paths:
+      - ".github/workflows/**"
+      - "manifest.json"
+      - "package.json"
+      - "plugin/**"
+      - "scripts/**"
+      - "tests/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - "manifest.json"
+      - "package.json"
+      - "plugin/**"
+      - "scripts/**"
+      - "tests/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-diagnostics-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "20"
+      - name: Run automated tests
+        run: npm test
+      - name: Validate manifest and payload inventory
+        run: npm run validate
