@@ -15,6 +15,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/**"
+      - ".gitattributes"
       - "manifest.json"
       - "package.json"
       - "plugin/**"
