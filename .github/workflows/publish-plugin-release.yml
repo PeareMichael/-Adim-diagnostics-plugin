@@ -1,0 +1,40 @@
+name: Publish Admin Diagnostics plugin package
+
+on:
+  push:
+    branches: [work/v0.1-diagnostics-starter]
+    paths:
+      - "manifest.json"
+      - "plugin/**"
+      - ".github/workflows/publish-plugin-release.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: admin-diagnostics-release-v0.1.0
+  cancel-in-progress: false
+
+jobs:
+  package-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out plugin source
+        uses: actions/checkout@v5
+      - name: Validate plugin source
+        run: |
+          node scripts/validate-package.js
+          npm test
+      - name: Build installable plugin ZIP
+        run: |
+          rm -f Admin-Diagnostics-plugin.zip
+          zip -X Admin-Diagnostics-plugin.zip manifest.json plugin/main.js plugin/ui/README.md
+          unzip -t Admin-Diagnostics-plugin.zip
+      - name: Publish GitHub release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.0 Admin-Diagnostics-plugin.zip \
+            --title "Admin Diagnostics v0.1.0" \
+            --notes "EXTENZA Admin Diagnostics plugin package. Install from EXTENZA using this repository's GitHub release link."
