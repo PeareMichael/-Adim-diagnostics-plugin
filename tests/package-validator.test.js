@@ -61,3 +61,29 @@ test("strict package validator rejects malformed publisher metadata", () => {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("strict package validator rejects a symlinked payload parent", () => {
+  const directory = fixture();
+  try {
+    const payload = path.join(directory, "plugin");
+    const moved = path.join(directory, "payload-real");
+    fs.renameSync(payload, moved);
+    fs.symlinkSync(moved, payload, "dir");
+    assert.throws(() => validatePackage(directory), /Symbolic links are not allowed/);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("strict package validator rejects a symlinked manifest", () => {
+  const directory = fixture();
+  try {
+    const manifest = path.join(directory, "manifest.json");
+    const moved = path.join(directory, "manifest-real.json");
+    fs.renameSync(manifest, moved);
+    fs.symlinkSync(moved, manifest);
+    assert.throws(() => validatePackage(directory), /Manifest must be a regular non-symlink file/);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
