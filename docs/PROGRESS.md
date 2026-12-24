@@ -46,7 +46,7 @@ The source bundle is not a signed installable EXTENZA package. A device-trusted 
 
 ## Next action
 
-Complete the approved local signing/export step on the target device, then validate the exact signed ZIP before any public release is considered. Public release publication still requires explicit approval.
+Do not sign, replace, withdraw or publish another release without the owner's explicit approval. First reconcile the existing v0.1.0 release/tag provenance discrepancy and decide the intended handling of the already-public unsigned asset. Physical-device installation and publisher trust remain unverified.
 
 
 ---
