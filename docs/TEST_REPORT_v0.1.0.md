@@ -1,27 +1,27 @@
 # Admin Diagnostics v0.1.0 — Test Report
 
 **Source branch:** `work/v0.1-diagnostics-starter`  
-**Verified source commit:** `cbcf5de6a926e19291facd1162eed33e841c3de9`  
+**Verified source commit:** `b2dcf456322842831b166b6901171f2bfcd3ca3e`  
 **Test environment:** GitHub Actions, Ubuntu, Node.js 20  
 **Device installation:** Not yet performed  
 **Signed package:** Not yet created; signing must occur through EXTENZA on the owner's device.
 
 ## Automated test results
 
-GitHub Actions run [51479781505](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51479781505):
+GitHub Actions run [51480341164](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51480341164):
 
 Command: `npm test`
 
-- 13 tests passed
+- 15 tests passed
 - 0 tests failed
-- Covers manifest identity and compatibility, least-privilege capability declaration, payload hashes/sizes, lifecycle callbacks, four baseline checks, panel invocation, denied-permission handling, missing host bridge handling, stop behaviour, selected sensitive browser/network API exclusions, strict publisher metadata, path traversal rejection, and entry-point inventory.
+- Covers manifest identity and compatibility, least-privilege capability declaration, payload hashes/sizes, lifecycle callbacks, four baseline checks, panel invocation, denied-permission handling, missing host bridge handling, stop behaviour, selected sensitive browser/network API exclusions, strict publisher metadata, path traversal rejection, entry-point inventory, symlinked payload-directory rejection and symlinked-manifest rejection.
 
 Command: `npm run validate`
 
 - Passed.
 - Two declared payload files validated against exact byte sizes and SHA-256 digests.
 - Metadata, API compatibility range, publisher identity, entry point, dependency list, data schema version and capability scope validated.
-- Symlink and unsafe path checks enforced.
+- Symlink and unsafe path checks enforced across every path component and the manifest itself.
 - Capability inventory confirms only `ui.panel.show` v1.
 
 ## Verification boundaries
