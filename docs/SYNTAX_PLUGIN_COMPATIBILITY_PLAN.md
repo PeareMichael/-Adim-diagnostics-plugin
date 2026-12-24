@@ -441,3 +441,18 @@ Latest successful GitHub Actions run: [51658121764](https://github.com/PeareMich
 This is expected-phase reference coverage, not production parser/admission acceptance. No real Ed25519 verification, key lifecycle, production filesystem extraction, plugin execution, Android runtime or device test occurred. The draft remains unaccepted.
 
 No EXTENZA source, manifest, publisher identity, key, package or release was changed.
+
+
+---
+
+## 20. SYNTAX full RFC 8785 reference-vector validation — 24 December 2026
+
+The SYNTAX draft now imports six canonicalization input/output pairs from the `cyberphone/json-canonicalization` reference implementation at immutable upstream commit `32a48195b9b20fe67b1795e39e4509f14d860b45`, plus all 26 number serialization samples from RFC 8785 Appendix B.
+
+Successful GitHub Actions run [51658834316](https://github.com/PeareMichael/Syntax/actions/runs/51658834316), pinned contract snapshot `6748b0c9f2f159388da0913f5f19c0be0290353b`, runner commit `d2542e10716155457e422857b5708d22e3871903`:
+- Python `rfc8785 0.1.4` and Node `canonicalize 5.1.0` matched all six reference pairs.
+- Both implementations matched all 26 Appendix B number vectors, including NaN/Infinity rejection.
+- The complete Python suite passed 80 checks; independent Ajv schema/fixture checks passed.
+- The 42 ZIP corpus still passed the 26 structural + 16 package-stage reference checks.
+
+The upstream 100-million-number dataset (>3 GB) was intentionally not downloaded. This is strong bounded conformance coverage, not a run of that full random-number corpus. No EXTENZA source, package, publisher identity or signing material was changed.
