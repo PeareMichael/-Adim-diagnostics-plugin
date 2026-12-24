@@ -47,3 +47,18 @@ The source bundle is not a signed installable EXTENZA package. A device-trusted 
 ## Next action
 
 Complete the approved local signing/export step on the target device, then validate the exact signed ZIP before any public release is considered. Public release publication still requires explicit approval.
+
+
+---
+
+## SYNTAX audit note — 24 December 2026
+
+This is a cross-project audit note, not a change to the EXTENZA v0.1.0 acceptance status.
+
+- The repository has two divergent branches: `main` at `912cae4bca2606c4cecb1f22cd50479dbed61658` and `work/v0.1-diagnostics-starter` at `a9da4d9f6be6606c5fe82a4195b60702e340f579` (31 commits ahead, one behind; merge base `656d36cbb29460c15a8d19273ce935760df66e58`).
+- Validation run [51480341164](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51480341164) passed on `b2dcf456322842831b166b6901171f2bfcd3ca3e`; the recorded result is 15 tests passed and package validation passed.
+- Release workflow run [51502255745](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51502255745) passed on starter HEAD `a9da4d9f6be6606c5fe82a4195b60702e340f579`. GitHub now lists release `v0.1.0` with ZIP asset `Admin-Diagnostics-plugin.zip` (3,394 bytes; SHA-256 `b6710c1937bc6c6623c68ad445aad07081811a1bbeadc166a4ed3a51c3443f9c`).
+- The release tag points to `656d36cbb29460c15a8d19273ce935760df66e58`, not the starter commit from which the ZIP was built. The workflow did not pin the tag to `GITHUB_SHA`. Treat this as a release-provenance discrepancy; do not claim the ZIP is reproducibly represented by the tag.
+- The release is described as EXTENZA Admin Diagnostics. It is not signed or verified as installed on a physical device by the inspected evidence. It is not a SYNTAX plugin.
+- Earlier statements in this progress record and README that no public release asset exists are superseded for the current date. The release asset's existence does not change the pending device/signature/trust checks.
+- No branch was merged, no EXTENZA code was changed for SYNTAX, and no signing/key operation was performed during the audit.
