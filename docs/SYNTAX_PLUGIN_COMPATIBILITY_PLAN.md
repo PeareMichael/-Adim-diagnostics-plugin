@@ -163,3 +163,45 @@ This addendum records the inspected GitHub state. It does not change the EXTENZA
 ### SYNTAX migration rule
 
 The browser repository must first publish the authoritative, versioned SYNTAX manifest/package/API/capability/lifecycle/storage/UI/error contract and shared fixtures. Only then may this repository add a separate SYNTAX implementation with a new plugin ID and publisher identity, while preserving EXTENZA source, releases, tests and history. Both tracks must remain independently buildable and independently versioned.
+
+
+---
+
+## 11. Final SYNTAX plugin-track safeguards — 24 December 2026
+
+This section aligns the plugin-track plan with the browser repository's first-two-goals plan §21. The browser repository remains authoritative; this document mirrors requirements for plugin implementation and cross-repository acceptance only.
+
+### Plugin manager and lifecycle requirements
+
+A SYNTAX plugin must be manageable through host-owned controls for enable/disable, update, uninstall, identity/version/API compatibility, requested versus granted capabilities, permission revocation, storage usage and clear-data. Plugins cannot replace or spoof host security, permission, update or trust UI.
+
+The host must isolate plugin failure from browser stability. Bound execution time, message and output sizes, memory/resource use and cancellation. Validate all messages and persisted values. Revocation must affect subsequent operations; permission expansion on update requires explicit consent. Stage updates and retain a recoverable known-good state until activation succeeds where feasible.
+
+### Diagnostics privacy and Health/Recovery API
+
+Universal Diagnostics may consume only the versioned, documented, privacy-filtered Health and Recovery interface. It must not access page DOM, passwords, cookies, full browsing history, private-session data or arbitrary browser-private storage. No telemetry or automatic repair by default. Result states must distinguish pass, fail, warning, skipped, unavailable and permission-denied. A missing capability or unsupported check is never a pass.
+
+Any recovery operation that changes packages, permissions, user data or browser settings remains host-owned and requires explicit user confirmation. Diagnostic plugins may recommend but cannot silently perform destructive repair.
+
+### Package, trust and compatibility safeguards
+
+- Browser API, manifest, package, capability catalogue, diagnostics result schema and plugin data schema are versioned independently.
+- Host and plugin must consume identical shared contract fixtures and record exact commit SHAs and tested version ranges.
+- Reject malformed archives, path traversal, duplicate normalized paths, symlinks where unsupported, oversized entries/archives, excessive expansion ratios, undeclared files, hash mismatches and unsafe extraction destinations.
+- A checksum is integrity evidence only when its expected value comes from trusted metadata; it does not authenticate a publisher.
+- Plugin backup restoration never bypasses current package, publisher, API or permission validation.
+- A plugin cannot gain capabilities or publisher trust silently through an update or restore.
+- Keep plugin data namespaced by immutable plugin ID and schema version; define quotas, migration, backup, clear-data, disable and uninstall behaviour.
+- Dependency pins, vulnerability review, least-privilege CI and exact source-commit-to-artifact provenance are required. Validation workflows must not receive signing or release credentials.
+
+### Cross-repository acceptance additions
+
+- [ ] Host-owned plugin manager exposes all required lifecycle, permission and storage controls.
+- [ ] Revocation, crash, timeout, malformed messages and resource exhaustion are tested.
+- [ ] Diagnostics uses only the documented privacy-filtered health API.
+- [ ] Backup/restore and uninstall semantics are tested without cross-plugin data leakage.
+- [ ] Host and plugin run the same versioned schema/contract fixtures.
+- [ ] Hostile ZIP and publisher-provenance tests reject all defined unsafe cases.
+- [ ] Device/runtime and low-resource tests are recorded against exact browser/plugin commits.
+
+No SYNTAX plugin implementation is created or approved by this addendum. EXTENZA source, identity, signing and release history remain separate and unchanged. Existing signing, key-custody, publication and destructive-action approval boundaries continue to apply.
