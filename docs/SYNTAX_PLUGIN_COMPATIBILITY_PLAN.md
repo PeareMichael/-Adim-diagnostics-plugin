@@ -125,3 +125,41 @@ No compatibility claim is complete based only on documentation, a unit test, or 
 - This document creates only a SYNTAX planning track.
 - No SYNTAX plugin implementation, compatible package, installable ZIP, master template, signing key or release is created or verified by this document.
 - The next action is to complete the browser-side SYNTAX host contract and cross-review it here before implementation.
+
+
+---
+
+## 10. SYNTAX branch and release audit addendum — 24 December 2026
+
+This addendum records the inspected GitHub state. It does not change the EXTENZA implementation or declare any existing file SYNTAX-compatible.
+
+### Repository baseline and branch divergence
+
+- `main` HEAD: `912cae4bca2606c4cecb1f22cd50479dbed61658`.
+- `work/v0.1-diagnostics-starter` HEAD: `a9da4d9f6be6606c5fe82a4195b60702e340f579`.
+- The branches are diverged: starter is 31 commits ahead and one behind main; merge base `656d36cbb29460c15a8d19273ce935760df66e58`.
+- Main contains the earlier EXTENZA manifest/source/docs. The starter branch adds Node-based tests, a source-manifest validator, validation and release workflows, a progress record and a test report, and changes the plugin manifest and entry point.
+- Both inspected branches have branch protection disabled.
+- Preserve both branches and histories. No merge, reset or force-push is authorised by this compatibility review.
+
+### What the starter evidence proves
+
+- Validation workflow run [51480341164](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51480341164) succeeded on source commit `b2dcf456322842831b166b6901171f2bfcd3ca3e`; the test report records 15 passing tests and successful source-manifest validation.
+- Release workflow run [51502255745](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51502255745) succeeded on starter HEAD `a9da4d9f6be6606c5fe82a4195b60702e340f579`.
+- The resulting GitHub release `v0.1.0` contains `Admin-Diagnostics-plugin.zip` (3,394 bytes; SHA-256 `b6710c1937bc6c6623c68ad445aad07081811a1bbeadc166a4ed3a51c3443f9c`).
+- The release tag points to merge-base commit `656d36cbb29460c15a8d19273ce935760df66e58`, not the starter commit used to build the ZIP. The release workflow omits an explicit tag target. Therefore the asset's build source and the release tag's source are not aligned; provenance is not reproducible from the tag.
+- The archive is an EXTENZA package artifact, not a SYNTAX package. Its manifest claims EXTENZA publisher identity and runtime; no cryptographic publisher signature or physical-device installation/runtime evidence was established by the inspected records.
+- Existing starter README/progress statements saying no public release ZIP exists are stale as of this audit. The asset's existence does not prove signing, publisher authentication, installation or runtime success.
+- The source validator's filesystem tests and ZIP integrity check do not replace a hostile-archive parser test suite in SYNTAX.
+
+### Reuse classification
+
+**Potentially reusable concepts after reimplementation against the SYNTAX contract:** normalized diagnostic results; bounded check registry; per-check exception isolation; deterministic Node test patterns; manifest metadata validation; canonical file inventory and SHA-256 checks; rejection tests for path traversal and symlinks; least-privilege capability declarations; privacy-conscious report wording; CI with read-only validation permissions.
+
+**EXTENZA-only; do not port as-is:** plugin ID `com.extenza.admin-diagnostics`; publisher claim `com.extenza.samples`; runtime `extenza-js`; global `extenza` and `extenzaPlugin`; EXTENZA capability names and semantics; EXTENZA lifecycle dispatch; EXTENZA package/signing/trust assumptions; all code coupled to its host UI or permission broker.
+
+**Unknown until separately reviewed:** whether any implementation detail can be safely generalized beyond the concepts listed above. No existing source file is approved for direct SYNTAX reuse.
+
+### SYNTAX migration rule
+
+The browser repository must first publish the authoritative, versioned SYNTAX manifest/package/API/capability/lifecycle/storage/UI/error contract and shared fixtures. Only then may this repository add a separate SYNTAX implementation with a new plugin ID and publisher identity, while preserving EXTENZA source, releases, tests and history. Both tracks must remain independently buildable and independently versioned.
