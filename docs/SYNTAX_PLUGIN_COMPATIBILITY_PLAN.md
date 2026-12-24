@@ -205,3 +205,49 @@ Any recovery operation that changes packages, permissions, user data or browser 
 - [ ] Device/runtime and low-resource tests are recorded against exact browser/plugin commits.
 
 No SYNTAX plugin implementation is created or approved by this addendum. EXTENZA source, identity, signing and release history remain separate and unchanged. Existing signing, key-custody, publication and destructive-action approval boundaries continue to apply.
+
+
+---
+
+## 12. Cross-review of browser-owned contract draft — 24 December 2026
+
+The browser repository has published the draft `syntax.plugin-host 0.1.0-draft`. The authoritative files are:
+
+- `PeareMichael/Syntax/docs/contracts/PLUGIN_HOST_CONTRACT.md`
+- `PeareMichael/Syntax/docs/contracts/PLUGIN_PROTOCOL.md`
+- `PeareMichael/Syntax/docs/contracts/PLUGIN_CAPABILITY_CATALOGUE.md`
+- `PeareMichael/Syntax/docs/contracts/PLUGIN_PACKAGE_SPECIFICATION.md`
+- `PeareMichael/Syntax/schemas/plugin-manifest.schema.json`
+- `PeareMichael/Syntax/contracts/fixtures/`
+
+This section is a compatibility review record, not adoption of the draft as an accepted runtime API. The browser repository remains authoritative; this repository must not fork or redefine its semantics.
+
+### Draft compatibility mapping
+
+- Manifest: schema v1; immutable plugin and publisher IDs; entry point, runtime, host API range, requested capabilities, empty v1 dependencies, file inventory and data schema version.
+- Runtime/protocol: proposed `syntax-js-sandbox`, protocol `syntax.plugin/1`; no EXTENZA bridge or fallback.
+- Capabilities: `ui.panel.present` v1, `storage.private` v1 and `health.summary.read` v1 only. Requested does not mean granted.
+- Package: `syntax-plugin-zip/1`; exact payload inventory; detached publisher statement/signature proposal; hostile archive rejection before execution.
+- Lifecycle: host-owned state transitions, bounded start/stop, revocation, staged update and rollback.
+- Privacy: Diagnostics may consume only the documented coarse health summary; no arbitrary browser internals, page DOM, history, cookies or private-session data.
+
+### Cross-review observations requiring resolution before contract acceptance
+
+1. The manifest schema can express field shapes but cannot enforce unique IDs or paths after Unicode normalization/case folding, semantic SemVer range ordering, duplicate JSON object-key rejection, signature trust, exact ZIP contents or safe extraction. These require explicit semantic and archive validation.
+2. The package signature proposal binds manifest and payload inventory digests, but trust-anchor enrolment, publisher proof-of-control, key rotation, revocation, compromise response and anti-rollback are still unresolved. Do not generate or use signing keys during this work.
+3. The draft's resource ceilings are proposals. Validate them against Android device capability and adversarial archives before treating them as security limits.
+4. The host API method and event payload schemas need machine-readable request/response/event schemas, including storage value shape, panel action identifiers, health summary fields and diagnostics result model.
+5. Runtime isolation and resource enforcement remain unproven until physical-device tests demonstrate them. The proposed runtime identifier must not be interpreted as an existing compatible host.
+6. The shared fixture set is JSON test data, not yet a binary hostile ZIP corpus or executable cross-repository test harness.
+
+### Required plugin-repository response
+
+- [ ] Keep all EXTENZA source, manifest, identity, workflows, branches and releases unchanged.
+- [ ] Pin the browser contract draft and fixture-set commit once owner accepts the version.
+- [ ] Add SYNTAX-only source and tests only after the draft is accepted and repository ownership/placement is confirmed.
+- [ ] Consume browser-owned schemas/fixtures; do not copy editable forks into this repository.
+- [ ] Declare exact supported host API range and test it against a pinned host/fixture commit.
+- [ ] Create a new SYNTAX plugin ID and publisher identity only when implementation is explicitly authorised.
+- [ ] Do not sign, publish, merge branches or claim compatibility from documentation alone.
+
+**Status:** Cross-review documented; contract acceptance and all target-device, trust, archive-parser and data gates remain open. No SYNTAX plugin code or package was created.
