@@ -251,3 +251,10 @@ This section is a compatibility review record, not adoption of the draft as an a
 - [ ] Do not sign, publish, merge branches or claim compatibility from documentation alone.
 
 **Status:** Cross-review documented; contract acceptance and all target-device, trust, archive-parser and data gates remain open. No SYNTAX plugin code or package was created.
+
+
+### 12.1 Machine-readable contract review
+
+The browser-owned draft now also includes `contracts/host-contract.json`, `contracts/plugin-capabilities.json`, `schemas/plugin-protocol.schema.json` and `schemas/publisher-statement.schema.json`. Shared fixtures include a publisher-statement shape-only vector and an invalid unknown-protocol-method vector. These are shape/test artefacts only; the publisher fixture has no corresponding signature and establishes no trust.
+
+The plugin-side implementation must consume the exact browser-owned descriptor, schemas and fixture set by immutable commit after owner acceptance. Do not copy the JSON files into this repository as a separately editable source of truth. Independent Draft 2020-12 validation, semantic checks and binary hostile-ZIP tests remain open.
