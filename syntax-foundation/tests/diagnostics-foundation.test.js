@@ -162,7 +162,7 @@ test("platform probes are injected, privacy-minimal and normalize unavailable ca
     getStorageEstimate: async () => ({ usageBytes: 95, quotaBytes: 100 })
   });
   const report = await createDiagnosticsRunner({ checks }).run();
-  assert.deepEqual(report.results.map(result => result.status), ["pass", "skip", "warn"]);
+  assert.deepEqual(report.results.map(result => result.status), ["pass", "skip", "skip", "skip", "warn"]);
   assert.equal(JSON.stringify(report).includes("usageBytes"), false);
   assert.equal(JSON.stringify(report).includes("quotaBytes"), false);
 });
@@ -236,4 +236,39 @@ test("diagnostic result details are bounded, sanitized and immutable", async () 
   assert.equal(report.results[0].details[0].length, 240);
   assert.equal(Object.isFrozen(report.results[0]), true);
   assert.equal(Object.isFrozen(report.results[0].details), true);
+});
+
+
+test("health-summary probe accepts only the coarse host allowlist", async () => {
+  const checks = createPlatformChecks({
+    getHealthSummary: async () => ({
+      schemaVersion: 1,
+      checkedAt: "2026-12-25T12:00:00Z",
+      overallStatus: "degraded",
+      subsystems: [
+        { id: "browser", status: "ok" },
+        { id: "network", status: "degraded" }
+      ]
+    })
+  });
+  const report = await createDiagnosticsRunner({ checks }).run();
+  assert.equal(report.results[0].status, "warn");
+  assert.deepEqual(report.results[0].details, ["network: degraded"]);
+  assert.equal(JSON.stringify(report).includes("checkedAt"), false);
+});
+
+test("health-summary probe rejects duplicate and unapproved subsystem identifiers", async () => {
+  const checks = createPlatformChecks({
+    getHealthSummary: async () => ({
+      schemaVersion: 1,
+      overallStatus: "ok",
+      subsystems: [
+        { id: "browser", status: "ok" },
+        { id: "cookies", status: "ok" }
+      ]
+    })
+  });
+  const report = await createDiagnosticsRunner({ checks }).run();
+  assert.equal(report.results[0].status, "warn");
+  assert.equal(report.results[0].summary, "Host health summary contains unsupported subsystem data.");
 });
