@@ -96,7 +96,7 @@ const expectedCapabilityMap = {
   "health.summary.read": ["health.summary.read"]
 };
 for (const capability of catalogue.capabilities) {
-  assert(JSON.stringify([...capability.methods].sort()) === JSON.stringify(expectedCapabilityMap[capability.id]),
+  assert(JSON.stringify([...capability.methods].sort()) === JSON.stringify([...expectedCapabilityMap[capability.id]].sort()),
     "Unexpected method mapping for capability " + capability.id);
   assert(capability.defaultGrant === false, "Draft capabilities must never be pre-granted");
 }
