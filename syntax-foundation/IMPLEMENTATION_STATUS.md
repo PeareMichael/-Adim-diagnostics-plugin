@@ -14,7 +14,7 @@
 
 ## Verification state
 
-GitHub read-back confirmed the source, adapter, tests, schema, documentation and workflow exist on this branch. The automated test workflow has been added, but no completed workflow run has yet been observed. Therefore the test suite is **not yet reported as passing**.
+GitHub read-back confirmed the source, adapter, tests, schema, documentation and workflow exist on this branch. The first automated run exposed an incorrectly escaped control-character regular expression before any test cases executed. The expression was corrected in both source modules. A rerun is required; the suite is **not yet reported as passing**.
 
 ## Remaining gates
 
