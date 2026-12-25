@@ -13,9 +13,10 @@
 - Each check receives an AbortSignal. Callers can cancel a run; the active check receives cancellation and remaining checks become `skip`.
 - Result status values are closed to `pass`, `warn`, `fail`, `skip`. Summaries/details are bounded, control characters are removed and thrown exception text/stack traces are not copied into results.
 - Result objects and their details arrays are frozen. Aggregate counts and overall status are derived from normalized results.
-- Platform checks use injected probe functions only. They do not call Android, browser or host APIs directly.
-- Storage diagnostics emit only a coarse threshold outcome; usage/quota byte values are not included in reports.
-- Panel display requires an explicit `ui.panel.present` grant. The adapter sends only `ui.panel.present`, bounded plain text, an allowed severity and `actions: []`.
+- Platform checks use injected probe functions only. They do not call Android, browser or host APIs directly. Storage and health-summary probes are not invoked unless their exact v1 capability grants are present.
+- Storage diagnostics require `storage.private@1` and emit only a coarse threshold outcome; usage/quota byte values are not included in reports.
+- Host health diagnostics require `health.summary.read@1` and accept only the five documented subsystem IDs and four coarse status values; timestamps and other host fields are not copied into results.
+- Panel display requires the exact `ui.panel.present@1` grant. The adapter sends only `ui.panel.present`, bounded plain text, an allowed severity and `actions: []`.
 - Host response panel IDs are bounded and pattern-checked. Permission failures and host exceptions are reduced to generic non-sensitive outcomes.
 - CI receives read-only repository permissions and no publisher/signing credentials.
 
