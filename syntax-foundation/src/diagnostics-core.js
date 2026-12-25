@@ -2,32 +2,49 @@
 
 const STATUSES = Object.freeze(["pass", "warn", "fail", "skip"]);
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
+const MAX_CHECKS = 128;
 const MAX_SUMMARY_LENGTH = 240;
 const MAX_DETAILS = 12;
 const MAX_DETAIL_LENGTH = 240;
 
 function boundedText(value, maxLength, fallback) {
   if (typeof value !== "string") return fallback;
-  const clean = value.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+  const clean = value.replace(/[\\u0000-\\u001f\\u007f]/g, " ").trim();
   return clean ? clean.slice(0, maxLength) : fallback;
+}
+
+function skippedResult(check, summary) {
+  return Object.freeze({
+    id: check.id,
+    status: "skip",
+    summary,
+    details: Object.freeze([])
+  });
 }
 
 function normalizeResult(check, value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return { id: check.id, status: "fail", summary: "Check returned an invalid result.", details: [] };
+    return Object.freeze({ id: check.id, status: "fail", summary: "Check returned an invalid result.", details: Object.freeze([]) });
   }
   if (!STATUSES.includes(value.status)) {
-    return { id: check.id, status: "fail", summary: "Check returned an unsupported status.", details: [] };
+    return Object.freeze({ id: check.id, status: "fail", summary: "Check returned an unsupported status.", details: Object.freeze([]) });
   }
   const details = Array.isArray(value.details)
     ? value.details.slice(0, MAX_DETAILS).map(item => boundedText(item, MAX_DETAIL_LENGTH, "")).filter(Boolean)
     : [];
-  return {
+  return Object.freeze({
     id: check.id,
     status: value.status,
     summary: boundedText(value.summary, MAX_SUMMARY_LENGTH, "Check completed without a summary."),
-    details
-  };
+    details: Object.freeze(details)
+  });
+}
+
+function isAbortSignal(signal) {
+  return Boolean(signal
+    && typeof signal.aborted === "boolean"
+    && typeof signal.addEventListener === "function"
+    && typeof signal.removeEventListener === "function");
 }
 
 function createDiagnosticsRunner(options = {}) {
@@ -35,6 +52,7 @@ function createDiagnosticsRunner(options = {}) {
   const timeoutMs = options.timeoutMs === undefined ? 3000 : options.timeoutMs;
 
   if (!Array.isArray(checks)) throw new TypeError("checks must be an array");
+  if (checks.length > MAX_CHECKS) throw new RangeError("checks cannot exceed " + MAX_CHECKS);
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 30000) {
     throw new RangeError("timeoutMs must be an integer between 1 and 30000");
   }
@@ -42,7 +60,7 @@ function createDiagnosticsRunner(options = {}) {
   const byId = new Map();
   for (const check of checks) {
     if (!check || typeof check !== "object"
-      || typeof check.id !== "string" || !ID_PATTERN.test(check.id)
+      || typeof check.id !== "string" || check.id.length > 96 || !ID_PATTERN.test(check.id)
       || typeof check.title !== "string" || !check.title.trim()
       || typeof check.category !== "string" || !check.category.trim()
       || typeof check.run !== "function") {
@@ -57,38 +75,63 @@ function createDiagnosticsRunner(options = {}) {
     }));
   }
 
-  async function runOne(check) {
+  async function runOne(check, externalSignal) {
+    if (externalSignal && externalSignal.aborted) return skippedResult(check, "Run cancelled before this check started.");
     const controller = new AbortController();
     let timeout;
+    let onExternalAbort;
     try {
-      const outcome = await Promise.race([
-        Promise.resolve().then(() => check.run(Object.freeze({ signal: controller.signal }))),
+      const work = Promise.resolve().then(() => check.run(Object.freeze({ signal: controller.signal })));
+      const guards = [
+        work,
         new Promise((_, reject) => {
           timeout = setTimeout(() => {
-            reject(new Error("DIAGNOSTIC_TIMEOUT"));
+            const error = new Error("DIAGNOSTIC_TIMEOUT");
+            error.name = "DiagnosticTimeoutError";
+            reject(error);
             controller.abort();
           }, timeoutMs);
         })
-      ]);
+      ];
+      if (externalSignal) {
+        guards.push(new Promise((_, reject) => {
+          onExternalAbort = () => {
+            const error = new Error("DIAGNOSTIC_ABORTED");
+            error.name = "AbortError";
+            reject(error);
+            controller.abort();
+          };
+          externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+          if (externalSignal.aborted) onExternalAbort();
+        }));
+      }
+      const outcome = await Promise.race(guards);
       return normalizeResult(check, outcome);
     } catch (error) {
-      const timedOut = error && error.message === "DIAGNOSTIC_TIMEOUT";
-      return {
+      if (error && error.name === "AbortError") return skippedResult(check, "Run cancelled.");
+      const timedOut = error && error.name === "DiagnosticTimeoutError";
+      return Object.freeze({
         id: check.id,
         status: "fail",
         summary: timedOut ? "Check timed out." : "Check failed unexpectedly.",
-        details: []
-      };
+        details: Object.freeze([])
+      });
     } finally {
       if (timeout) clearTimeout(timeout);
+      if (externalSignal && onExternalAbort) externalSignal.removeEventListener("abort", onExternalAbort);
       controller.abort();
     }
   }
 
-  async function run(options = {}) {
-    const requested = options.ids === undefined ? Array.from(byId.keys()) : options.ids;
-    if (!Array.isArray(requested) || requested.some(id => typeof id !== "string")) {
-      throw new TypeError("ids must be an array of check identifiers");
+  async function run(runOptions = {}) {
+    if (!runOptions || typeof runOptions !== "object" || Array.isArray(runOptions)) {
+      throw new TypeError("run options must be an object");
+    }
+    const requested = runOptions.ids === undefined ? Array.from(byId.keys()) : runOptions.ids;
+    const signal = runOptions.signal;
+    if (signal !== undefined && !isAbortSignal(signal)) throw new TypeError("signal must be an AbortSignal");
+    if (!Array.isArray(requested) || requested.length > MAX_CHECKS || requested.some(id => typeof id !== "string")) {
+      throw new TypeError("ids must be an array of at most " + MAX_CHECKS + " check identifiers");
     }
     const unique = new Set(requested);
     if (unique.size !== requested.length) throw new Error("Duplicate requested check id");
@@ -97,23 +140,77 @@ function createDiagnosticsRunner(options = {}) {
     }
 
     const results = [];
-    for (const id of requested) results.push(await runOne(byId.get(id)));
+    for (const id of requested) results.push(await runOne(byId.get(id), signal));
 
     const counts = { pass: 0, warn: 0, fail: 0, skip: 0 };
     for (const result of results) counts[result.status] += 1;
+    const overallStatus = counts.fail > 0 ? "fail"
+      : counts.warn > 0 ? "warn"
+      : counts.pass > 0 ? "pass"
+      : "skip";
     return Object.freeze({
       schema: "syntax.diagnostics-result/0.1.0-draft",
       checkedAt: new Date().toISOString(),
       results: Object.freeze(results),
       counts: Object.freeze(counts),
-      overallStatus: counts.fail > 0 ? "fail"
-        : counts.warn > 0 ? "warn"
-        : counts.pass > 0 ? "pass"
-        : "skip"
+      overallStatus
     });
   }
 
   return Object.freeze({ run, checkIds: Object.freeze(Array.from(byId.keys())) });
 }
 
-module.exports = { createDiagnosticsRunner, STATUSES };
+function createPlatformChecks(probes = {}) {
+  const checks = [];
+  if (typeof probes.getHostInfo === "function") {
+    checks.push({
+      id: "host.bridge",
+      title: "SYNTAX host bridge",
+      category: "host",
+      run: async ({ signal }) => {
+        const info = await probes.getHostInfo({ signal });
+        if (!info || info.available !== true) return { status: "warn", summary: "Host bridge is unavailable." };
+        if (info.contractId !== "syntax.plugin-host" || info.protocol !== "syntax.plugin/1") {
+          return { status: "warn", summary: "Host contract identifier or protocol does not match the pinned draft." };
+        }
+        return { status: "pass", summary: "Host bridge reports the expected draft contract." };
+      }
+    });
+  }
+  if (typeof probes.getGrantedCapabilities === "function") {
+    checks.push({
+      id: "permissions.panel",
+      title: "Diagnostics panel permission",
+      category: "permissions",
+      run: async ({ signal }) => {
+        const grants = await probes.getGrantedCapabilities({ signal });
+        if (!Array.isArray(grants)) return { status: "warn", summary: "Host returned an invalid capability grant list." };
+        const granted = grants.some(item => item && item.id === "ui.panel.present" && item.version === 1);
+        return granted
+          ? { status: "pass", summary: "Information panel capability is granted." }
+          : { status: "skip", summary: "Information panel capability is not granted." };
+      }
+    });
+  }
+  if (typeof probes.getStorageEstimate === "function") {
+    checks.push({
+      id: "storage.quota",
+      title: "Plugin storage quota",
+      category: "storage",
+      run: async ({ signal }) => {
+        const estimate = await probes.getStorageEstimate({ signal });
+        if (!estimate || !Number.isFinite(estimate.usageBytes) || !Number.isFinite(estimate.quotaBytes)
+          || estimate.usageBytes < 0 || estimate.quotaBytes <= 0 || estimate.usageBytes > estimate.quotaBytes) {
+          return { status: "skip", summary: "Storage quota information is unavailable." };
+        }
+        const ratio = estimate.usageBytes / estimate.quotaBytes;
+        return ratio >= 0.9
+          ? { status: "warn", summary: "Plugin storage is at least 90% of its reported quota." }
+          : { status: "pass", summary: "Plugin storage is below 90% of its reported quota." };
+      }
+    });
+  }
+  return Object.freeze(checks.map(check => Object.freeze(check)));
+}
+
+module.exports = { createDiagnosticsRunner, createPlatformChecks, STATUSES, MAX_CHECKS };
