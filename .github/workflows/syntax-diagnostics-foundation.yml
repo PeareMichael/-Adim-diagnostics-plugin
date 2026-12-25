@@ -27,6 +27,16 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - name: Run diagnostics foundation tests
+          node-version: 22
+      - name: Install pinned validator dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run Ajv contract, schema and semantic validation plus unit tests
         run: npm test
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install independent JSON Schema validator
+        run: python -m pip install --disable-pip-version-check --no-deps jsonschema==4.23.0 attrs==24.2.0 rpds-py==0.20.0 referencing==0.35.1 jsonschema-specifications==2024.10.1
+      - name: Run independent Draft 2020-12 validation
+        run: python scripts/validate_contract_independent.py
