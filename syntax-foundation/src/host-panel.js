@@ -15,10 +15,28 @@ function formatReport(report) {
     || !STATUSES.has(report.overallStatus)) {
     throw new TypeError("A normalized diagnostics report is required");
   }
-  for (const key of ["pass", "warn", "fail", "skip"]) {
-    if (!Number.isSafeInteger(report.counts[key]) || report.counts[key] < 0) {
-      throw new TypeError("Diagnostics report counts are invalid");
+  const computed = { pass: 0, warn: 0, fail: 0, skip: 0 };
+  if (report.results.length > 128) throw new TypeError("Diagnostics report exceeds the result limit");
+  for (const result of report.results) {
+    if (!result || typeof result.id !== "string"
+      || !/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/.test(result.id)
+      || !STATUSES.has(result.status)) {
+      throw new TypeError("Diagnostics report contains an invalid result");
     }
+    computed[result.status] += 1;
+  }
+  for (const key of ["pass", "warn", "fail", "skip"]) {
+    if (!Number.isSafeInteger(report.counts[key]) || report.counts[key] < 0
+      || report.counts[key] !== computed[key]) {
+      throw new TypeError("Diagnostics report counts do not match its results");
+    }
+  }
+  const expectedOverall = computed.fail > 0 ? "fail"
+    : computed.warn > 0 ? "warn"
+    : computed.pass > 0 ? "pass"
+    : "skip";
+  if (report.overallStatus !== expectedOverall) {
+    throw new TypeError("Diagnostics report overall status does not match its results");
   }
   const lines = [
     "Diagnostics: " + report.overallStatus.toUpperCase(),
