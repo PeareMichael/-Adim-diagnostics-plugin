@@ -158,11 +158,11 @@ test("runner enforces the maximum check count and identifier length", () => {
 test("platform probes are injected, privacy-minimal and normalize unavailable capabilities", async () => {
   const checks = createPlatformChecks({
     getHostInfo: async () => ({ available: true, contractId: "syntax.plugin-host", protocol: "syntax.plugin/1" }),
-    getGrantedCapabilities: async () => [],
+    getGrantedCapabilities: async () => [{ id: "storage.private", version: 1 }],
     getStorageEstimate: async () => ({ usageBytes: 95, quotaBytes: 100 })
   });
   const report = await createDiagnosticsRunner({ checks }).run();
-  assert.deepEqual(report.results.map(result => result.status), ["pass", "skip", "skip", "skip", "warn"]);
+  assert.deepEqual(report.results.map(result => result.status), ["pass", "skip", "pass", "skip", "warn"]);
   assert.equal(JSON.stringify(report).includes("usageBytes"), false);
   assert.equal(JSON.stringify(report).includes("quotaBytes"), false);
 });
@@ -241,6 +241,7 @@ test("diagnostic result details are bounded, sanitized and immutable", async () 
 
 test("health-summary probe accepts only the coarse host allowlist", async () => {
   const checks = createPlatformChecks({
+    getGrantedCapabilities: async () => [{ id: "health.summary.read", version: 1 }],
     getHealthSummary: async () => ({
       schemaVersion: 1,
       checkedAt: "2026-12-25T12:00:00Z",
@@ -252,13 +253,15 @@ test("health-summary probe accepts only the coarse host allowlist", async () => 
     })
   });
   const report = await createDiagnosticsRunner({ checks }).run();
-  assert.equal(report.results[0].status, "warn");
-  assert.deepEqual(report.results[0].details, ["network: degraded"]);
+  const health = report.results.find(result => result.id === "host.health-summary");
+  assert.equal(health.status, "warn");
+  assert.deepEqual(health.details, ["network: degraded"]);
   assert.equal(JSON.stringify(report).includes("2026-12-25T12:00:00Z"), false);
 });
 
 test("health-summary probe rejects duplicate and unapproved subsystem identifiers", async () => {
   const checks = createPlatformChecks({
+    getGrantedCapabilities: async () => [{ id: "health.summary.read", version: 1 }],
     getHealthSummary: async () => ({
       schemaVersion: 1,
       overallStatus: "ok",
@@ -269,6 +272,23 @@ test("health-summary probe rejects duplicate and unapproved subsystem identifier
     })
   });
   const report = await createDiagnosticsRunner({ checks }).run();
-  assert.equal(report.results[0].status, "warn");
-  assert.equal(report.results[0].summary, "Host health summary contains unsupported subsystem data.");
+  const health = report.results.find(result => result.id === "host.health-summary");
+  assert.equal(health.status, "warn");
+  assert.equal(health.summary, "Host health summary contains unsupported subsystem data.");
+});
+
+
+test("storage and host health probes are not called without their capability grants", async () => {
+  let storageCalls = 0;
+  let healthCalls = 0;
+  const checks = createPlatformChecks({
+    getGrantedCapabilities: async () => [],
+    getStorageEstimate: async () => { storageCalls += 1; return { usageBytes: 1, quotaBytes: 10 }; },
+    getHealthSummary: async () => { healthCalls += 1; return { schemaVersion: 1, overallStatus: "ok", subsystems: [{ id: "browser", status: "ok" }] }; }
+  });
+  const report = await createDiagnosticsRunner({ checks }).run();
+  assert.equal(storageCalls, 0);
+  assert.equal(healthCalls, 0);
+  assert.equal(report.results.find(result => result.id === "storage.quota").status, "skip");
+  assert.equal(report.results.find(result => result.id === "host.health-summary").status, "skip");
 });
