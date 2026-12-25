@@ -127,7 +127,7 @@ test("formatted report keeps separate lines for readable host presentation", () 
     counts: { pass: 1, warn: 0, fail: 0, skip: 0 },
     results: [{ id: "runtime.start", status: "pass", summary: "Ready" }]
   });
-  assert.equal(body.includes("\\n"), true);
+  assert.equal(body.includes(String.fromCharCode(10)), true);
 });
 
 
@@ -191,8 +191,8 @@ test("panel output contains real line breaks and never submits panel actions", a
     results: [{ id: "runtime.start", status: "pass", summary: "Ready" }]
   };
   const body = formatReport(report);
-  assert.equal(body.includes("\\n"), true);
-  assert.equal(body.includes("\\n"), false);
+  assert.equal(body.includes(String.fromCharCode(10)), true);
+  assert.equal(body.includes(String.fromCharCode(92) + "n"), false);
   const result = await reporter.present(report);
   assert.equal(result.status, "shown");
   assert.deepEqual(captured.params.actions, []);
