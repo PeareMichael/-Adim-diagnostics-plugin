@@ -1,0 +1,82 @@
+{
+  "snapshot_kind": "browser-owned-contract-copy",
+  "source_repository": "PeareMichael/Syntax",
+  "source_commit": "4daa91791995facc8a329270ec3be495f3f05bfe",
+  "contract_id": "syntax.plugin-host",
+  "contract_version": "0.1.0-draft",
+  "protocol": "syntax.plugin/1",
+  "fixture_set": "syntax.plugin-contract/0.1.0-draft",
+  "fixture_index_blob_sha": "840aae923e803414c646d816b297f389c0cb13a6",
+  "owner_acceptance": false,
+  "note": "This is a source snapshot for validation only. It is not an accepted host contract, proof of runtime implementation, publisher trust, or permission grant.",
+  "files": [
+    {
+      "path": "schemas/plugin-manifest.schema.json",
+      "source_blob_sha": "4be4bcb9272d2075a752eaebd40ebccddaac428e"
+    },
+    {
+      "path": "schemas/plugin-protocol.schema.json",
+      "source_blob_sha": "70e93064f0f08c8727bba827dac1c1185931d062"
+    },
+    {
+      "path": "schemas/publisher-statement.schema.json",
+      "source_blob_sha": "742c7201bb8c166fc371ec0af3db4c894140f49d"
+    },
+    {
+      "path": "schemas/plugin-capability-catalogue.schema.json",
+      "source_blob_sha": "bc724eb1b9e053820d348667400ecbf11b4511a7"
+    },
+    {
+      "path": "contracts/plugin-capabilities.json",
+      "source_blob_sha": "801743cb9babc85a8eec833cae999f2653a77db6"
+    },
+    {
+      "path": "contracts/fixtures/manifest.valid-minimal.json",
+      "source_blob_sha": "616836bc57d5a8542f7112c9a1a9491f8b33ad7c"
+    },
+    {
+      "path": "contracts/fixtures/protocol.request-panel.json",
+      "source_blob_sha": "ed75414678a36dc6305699105221defdd80ce495"
+    },
+    {
+      "path": "contracts/fixtures/protocol.request-storage-put.json",
+      "source_blob_sha": "2448c263b57f4974f4af877a4bdce7f6df8afe12"
+    },
+    {
+      "path": "contracts/fixtures/protocol.response-health-summary.json",
+      "source_blob_sha": "4d6abf63f929625652ca155c95c1bca2df46d4cd"
+    },
+    {
+      "path": "contracts/fixtures/protocol.error-permission-denied.json",
+      "source_blob_sha": "a8683fd34cb41a2062a22f54eeda5c9f25c1be8f"
+    },
+    {
+      "path": "contracts/fixtures/publisher-statement.shape-only.json",
+      "source_blob_sha": "ae1107492940a09e11cc87de5186c6139b48d0ab"
+    },
+    {
+      "path": "contracts/fixtures/manifest.invalid-unknown-field.json",
+      "source_blob_sha": "62d7244c921cf31ef03036bf5902293872efafc1"
+    },
+    {
+      "path": "contracts/fixtures/protocol.invalid-unknown-method.json",
+      "source_blob_sha": "71991113cb7841b402694d0bb2d2e81cc8468354"
+    },
+    {
+      "path": "contracts/fixtures/publisher-statement.invalid-non-utc.json",
+      "source_blob_sha": "d676fe3d17d36dbd65f258e6fdd616f83538e994"
+    },
+    {
+      "path": "contracts/fixtures/manifest.invalid-duplicate-capability-id.json",
+      "source_blob_sha": "50bcd923b5b6637d3cb84b0aa751d8c24776f087"
+    },
+    {
+      "path": "contracts/fixtures/manifest.invalid-api-range.json",
+      "source_blob_sha": "06c6be1e8e5080b0edb7da88622c5b819e6035bb"
+    },
+    {
+      "path": "contracts/fixtures/manifest.invalid-entry-not-in-inventory.json",
+      "source_blob_sha": "0448702a8ec5b36f7804b82a643257d7ff192ff8"
+    }
+  ]
+}
