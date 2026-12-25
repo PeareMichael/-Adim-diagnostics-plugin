@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { createDiagnosticsRunner } = require("../src/diagnostics-core");
+const { createDiagnosticsRunner, createPlatformChecks, MAX_CHECKS } = require("../src/diagnostics-core");
 const { createHostPanelReporter, formatReport } = require("../src/host-panel");
 const resultSchema = JSON.parse(fs.readFileSync(path.join(__dirname, "../schemas/diagnostics-result.schema.json"), "utf8"));
 
@@ -128,4 +128,82 @@ test("formatted report keeps separate lines for readable host presentation", () 
     results: [{ id: "runtime.start", status: "pass", summary: "Ready" }]
   });
   assert.equal(body.includes("\\n"), true);
+});
+
+
+test("caller cancellation aborts the active check and marks remaining checks skipped", async () => {
+  const controller = new AbortController();
+  let secondRan = false;
+  const runner = createDiagnosticsRunner({ timeoutMs: 1000, checks: [
+    { id: "first.wait", title: "Wait", category: "test", run: ({ signal }) => new Promise(resolve => {
+      signal.addEventListener("abort", () => resolve({ status: "pass", summary: "late" }));
+    }) },
+    { id: "second.never", title: "Never", category: "test", run: async () => { secondRan = true; return { status: "pass", summary: "unexpected" }; } }
+  ] });
+  const pending = runner.run({ signal: controller.signal });
+  setTimeout(() => controller.abort(), 5);
+  const report = await pending;
+  assert.equal(report.results[0].status, "skip");
+  assert.equal(report.results[1].status, "skip");
+  assert.equal(secondRan, false);
+  assert.equal(report.overallStatus, "skip");
+});
+
+test("runner enforces the maximum check count and identifier length", () => {
+  const makeCheck = id => ({ id, title: "Check", category: "test", run: async () => ({ status: "pass", summary: "OK" }) });
+  assert.throws(() => createDiagnosticsRunner({ checks: Array.from({ length: MAX_CHECKS + 1 }, (_, i) => makeCheck("check." + i)) }), /cannot exceed/);
+  assert.throws(() => createDiagnosticsRunner({ checks: [makeCheck("a".repeat(97))] }), /valid id/);
+});
+
+test("platform probes are injected, privacy-minimal and normalize unavailable capabilities", async () => {
+  const checks = createPlatformChecks({
+    getHostInfo: async () => ({ available: true, contractId: "syntax.plugin-host", protocol: "syntax.plugin/1" }),
+    getGrantedCapabilities: async () => [],
+    getStorageEstimate: async () => ({ usageBytes: 95, quotaBytes: 100 })
+  });
+  const report = await createDiagnosticsRunner({ checks }).run();
+  assert.deepEqual(report.results.map(result => result.status), ["pass", "skip", "warn"]);
+  assert.equal(JSON.stringify(report).includes("usageBytes"), false);
+  assert.equal(JSON.stringify(report).includes("quotaBytes"), false);
+});
+
+test("platform probes report an unverified or mismatched host as warning", async () => {
+  const checks = createPlatformChecks({
+    getHostInfo: async () => ({ available: true, contractId: "other.host", protocol: "other/1" })
+  });
+  const report = await createDiagnosticsRunner({ checks }).run();
+  assert.equal(report.results[0].status, "warn");
+  assert.equal(report.results[0].summary, "Host contract identifier or protocol does not match the pinned draft.");
+});
+
+test("panel output contains real line breaks and never submits panel actions", async () => {
+  let captured;
+  const reporter = createHostPanelReporter({
+    grantedCapabilities: ["ui.panel.present"],
+    request: async (method, params) => {
+      captured = { method, params };
+      return { panelId: "panel.123", presentation: "accepted" };
+    }
+  });
+  const report = {
+    overallStatus: "pass",
+    counts: { pass: 1, warn: 0, fail: 0, skip: 0 },
+    results: [{ id: "runtime.start", status: "pass", summary: "Ready" }]
+  };
+  const body = formatReport(report);
+  assert.equal(body.includes("\\n"), true);
+  assert.equal(body.includes("\\\\n"), false);
+  const result = await reporter.present(report);
+  assert.equal(result.status, "shown");
+  assert.deepEqual(captured.params.actions, []);
+  assert.equal(captured.params.severity, "success");
+});
+
+test("panel reporter rejects malformed host panel identifiers", async () => {
+  const reporter = createHostPanelReporter({
+    grantedCapabilities: ["ui.panel.present"],
+    request: async () => ({ panelId: "not a valid panel id", presentation: "accepted" })
+  });
+  const result = await reporter.present({ overallStatus: "pass", counts: { pass: 1, warn: 0, fail: 0, skip: 0 }, results: [] });
+  assert.deepEqual(result, { status: "unavailable", reason: "invalid_host_response" });
 });
