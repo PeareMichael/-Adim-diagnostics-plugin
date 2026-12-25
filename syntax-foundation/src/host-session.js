@@ -7,6 +7,15 @@ const HEALTH=new Set(["ok","degraded","unavailable","unknown"]),SUBSYSTEMS=new S
 const SEMVER=/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/,SAFE=/^[A-Za-z0-9._-]+$/;
 const STOP=new Set(["user_disabled","permission_revoked","host_shutdown","update","uninstall","runtime_failure","resource_limit"]);
 const obj=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+function isUtcDateTime(value){
+ const m=typeof value==="string"&&/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d+)?Z$/.exec(value);
+ if(!m)return false;
+ const year=Number(m[1]),month=Number(m[2]),day=Number(m[3]),hour=Number(m[4]),minute=Number(m[5]),second=Number(m[6]);
+ if(month<1||month>12||hour>23||minute>59||second>59)return false;
+ const leap=year%4===0&&(year%100!==0||year%400===0);
+ const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+ return day>=1&&day<=days[month-1];
+}
 function exact(x,keys){return obj(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));}
 function err(message,code="INVALID_MESSAGE"){const e=new Error(message);e.code=code;return e;}
 function validateParams(m,p){
@@ -20,7 +29,7 @@ function validateParams(m,p){
 function validateResult(m,r){
  if(!obj(r))throw err("Host result must be an object.");
  if(m==="ui.panel.present"){if(!exact(r,["panelId","presentation"])||r.presentation!=="accepted"||typeof r.panelId!=="string"||r.panelId.length<1||r.panelId.length>64||!SAFE.test(r.panelId))throw err("Invalid panel response.");}
- else if(m==="health.summary.read"){if(!exact(r,["schemaVersion","checkedAt","overallStatus","subsystems"])||r.schemaVersion!==1||typeof r.checkedAt!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(r.checkedAt)||!HEALTH.has(r.overallStatus)||!Array.isArray(r.subsystems)||r.subsystems.length<1||r.subsystems.length>5)throw err("Invalid health summary.");const seen=new Set();for(const s of r.subsystems){if(!exact(s,["id","status"])||!SUBSYSTEMS.has(s.id)||!HEALTH.has(s.status)||seen.has(s.id))throw err("Invalid health subsystem.");seen.add(s.id);}}
+ else if(m==="health.summary.read"){if(!exact(r,["schemaVersion","checkedAt","overallStatus","subsystems"])||r.schemaVersion!==1||!isUtcDateTime(r.checkedAt)||!HEALTH.has(r.overallStatus)||!Array.isArray(r.subsystems)||r.subsystems.length<1||r.subsystems.length>5)throw err("Invalid health summary.");const seen=new Set();for(const s of r.subsystems){if(!exact(s,["id","status"])||!SUBSYSTEMS.has(s.id)||!HEALTH.has(s.status)||seen.has(s.id))throw err("Invalid health subsystem.");seen.add(s.id);}}
  else if(m==="storage.get"){if(r.found===false){if(!exact(r,["found"]))throw err("Invalid storage result.");}else if(r.found===true){if(!exact(r,["found","value"]))throw err("Invalid storage result.");}else throw err("Invalid storage result.");}
  else if(m==="storage.put"&&(!exact(r,["stored"])||r.stored!==true))throw err("Invalid storage result.");
  else if(m==="storage.delete"&&(!exact(r,["deleted"])||typeof r.deleted!=="boolean"))throw err("Invalid storage result.");
