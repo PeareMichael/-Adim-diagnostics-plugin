@@ -60,14 +60,14 @@ function formatReport(report) {
 
 function createHostPanelReporter(options = {}) {
   const request = options.request;
-  const grantedCapabilities = new Set(
-    Array.isArray(options.grantedCapabilities) ? options.grantedCapabilities : []
-  );
+  const hasPanelGrant = Array.isArray(options.grantedCapabilities)
+    && options.grantedCapabilities.some(item => item
+      && item.id === REQUIRED_CAPABILITY && item.version === 1);
   if (typeof request !== "function") throw new TypeError("request must be a host broker function");
 
   return Object.freeze({
     async present(report) {
-      if (!grantedCapabilities.has(REQUIRED_CAPABILITY)) {
+      if (!hasPanelGrant) {
         return Object.freeze({ status: "unavailable", reason: "capability_not_granted" });
       }
       const panelTitle = cleanText(options.title || "SYNTAX Diagnostics", MAX_PANEL_TITLE, "SYNTAX Diagnostics");
