@@ -2,8 +2,11 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { createDiagnosticsRunner } = require("../src/diagnostics-core");
 const { createHostPanelReporter, formatReport } = require("../src/host-panel");
+const resultSchema = JSON.parse(fs.readFileSync(path.join(__dirname, "../schemas/diagnostics-result.schema.json"), "utf8"));
 
 test("runner normalizes all supported outcomes and calculates aggregate status", async () => {
   const runner = createDiagnosticsRunner({ checks: [
@@ -109,4 +112,20 @@ test("panel reporter treats permission denial as unavailable and never leaks exc
   const result = await reporter.present({ overallStatus: "pass", counts: { pass: 1, warn: 0, fail: 0, skip: 0 }, results: [] });
   assert.deepEqual(result, { status: "unavailable", reason: "permission_denied" });
   assert.equal(formatReport({ overallStatus: "pass", counts: { pass: 1, warn: 0, fail: 0, skip: 0 }, results: [] }).includes("sensitive"), false);
+});
+
+test("diagnostics result schema is independently versioned from host health summary", () => {
+  assert.equal(resultSchema.$schema, "https://json-schema.org/draft/2020-12/schema");
+  assert.equal(resultSchema.properties.schema.const, "syntax.diagnostics-result/0.1.0-draft");
+  assert.deepEqual(resultSchema.properties.overallStatus.enum, ["pass", "warn", "fail", "skip"]);
+  assert.equal(resultSchema.additionalProperties, false);
+});
+
+test("formatted report keeps separate lines for readable host presentation", () => {
+  const body = formatReport({
+    overallStatus: "pass",
+    counts: { pass: 1, warn: 0, fail: 0, skip: 0 },
+    results: [{ id: "runtime.start", status: "pass", summary: "Ready" }]
+  });
+  assert.equal(body.includes("\\n"), true);
 });
