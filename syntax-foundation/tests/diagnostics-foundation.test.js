@@ -207,3 +207,33 @@ test("panel reporter rejects malformed host panel identifiers", async () => {
   const result = await reporter.present({ overallStatus: "skip", counts: { pass: 0, warn: 0, fail: 0, skip: 0 }, results: [] });
   assert.deepEqual(result, { status: "unavailable", reason: "invalid_host_response" });
 });
+
+
+test("panel formatter rejects inconsistent counts and aggregate status", () => {
+  assert.throws(() => formatReport({
+    overallStatus: "pass",
+    counts: { pass: 2, warn: 0, fail: 0, skip: 0 },
+    results: [{ id: "runtime.start", status: "pass", summary: "Ready" }]
+  }), /counts do not match/);
+  assert.throws(() => formatReport({
+    overallStatus: "warn",
+    counts: { pass: 1, warn: 0, fail: 0, skip: 0 },
+    results: [{ id: "runtime.start", status: "pass", summary: "Ready" }]
+  }), /overall status does not match/);
+});
+
+test("diagnostic result details are bounded, sanitized and immutable", async () => {
+  const runner = createDiagnosticsRunner({ checks: [
+    { id: "safe.output", title: "Safe", category: "test", run: async () => ({
+      status: "pass",
+      summary: "Ready\\u0000\\u0001",
+      details: Array.from({ length: 20 }, () => "x".repeat(400))
+    }) }
+  ] });
+  const report = await runner.run();
+  assert.equal(report.results[0].summary.includes(String.fromCharCode(0)), false);
+  assert.equal(report.results[0].details.length, 12);
+  assert.equal(report.results[0].details[0].length, 240);
+  assert.equal(Object.isFrozen(report.results[0]), true);
+  assert.equal(Object.isFrozen(report.results[0].details), true);
+});
