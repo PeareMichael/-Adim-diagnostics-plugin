@@ -1,0 +1,32 @@
+name: SYNTAX Diagnostics Foundation Tests
+
+on:
+  push:
+    branches:
+      - work/syntax-diagnostics-foundation-v0.1
+    paths:
+      - "syntax-foundation/**"
+      - ".github/workflows/syntax-diagnostics-foundation.yml"
+  pull_request:
+    paths:
+      - "syntax-foundation/**"
+      - ".github/workflows/syntax-diagnostics-foundation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostics-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: syntax-foundation
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run diagnostics foundation tests
+        run: npm test
