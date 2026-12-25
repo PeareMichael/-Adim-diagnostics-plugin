@@ -13,7 +13,7 @@
 - Per-check deadline (1–30,000 ms), cooperative abort signalling and per-check failure isolation.
 - Caller cancellation; unstarted checks are recorded as skipped.
 - Bounded, sanitized, immutable results and aggregate status/count invariants.
-- Injected platform probes for host bridge, panel permission and plugin storage quota. These do not call host APIs directly.
+- Injected platform probes for host bridge, panel/storage/health permissions, privacy-filtered host health and plugin storage quota. Storage and health probes require their exact v1 grants and do not call host APIs directly.
 - Display-only host panel adapter requiring explicit `ui.panel.present` grant and always sending `actions: []`.
 
 ## Contract and schema validation
