@@ -14,7 +14,7 @@
 
 ## Verification state
 
-GitHub read-back confirmed the source, adapter, tests, schema, documentation and workflow exist on this branch. Automated runs exposed an incorrectly escaped control-character regular expression before any test cases executed. The source has now been corrected in both modules; a fresh rerun is pending. The suite is **not yet reported as passing**.
+GitHub read-back confirmed the source, adapter, tests, schema, documentation and workflow exist on this branch. GitHub Actions run [51842562262](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51842562262) completed successfully on commit `9bc168b2dc0258dd234ed354a530ee0422854592`: **11 tests passed, 0 failed, 0 skipped**. Earlier runs caught a regular-expression escaping defect; the corrected source is included in the successful run.
 
 ## Remaining gates
 
