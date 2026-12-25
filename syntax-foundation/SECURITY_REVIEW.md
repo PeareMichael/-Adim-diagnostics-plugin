@@ -55,6 +55,7 @@ The source-level prototype has bounded inputs/outputs and clear permission bound
 - Revocation aborts matching pending requests. Stop/update events abort the session. Offline/recovering host states reject new requests and cancel pending work.
 - The injected transport must be bound to one authenticated host session; this adapter does not authenticate host or plugin identity itself.
 - Health summaries are restricted to the v1 coarse allowlist; panel requests are text-only with `actions: []`.
+- Host health `checkedAt` values are validated for actual UTC calendar dates and time ranges; malformed month/day/hour/minute/second values fail closed.
 - No storage quota method is invented; protocol v1 does not define one.
 
 The SYNTAX Android branch inspected contains browser UI and website permission storage but no plugin runtime, lifecycle manager or capability broker. Tests use a simulated transport only. The browser must implement host-owned transport, out-of-band session identity binding, per-operation grant enforcement, hard runtime termination and device tests before this can be called live integration or production-secure.
