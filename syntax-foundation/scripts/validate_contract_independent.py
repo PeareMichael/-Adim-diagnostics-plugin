@@ -20,7 +20,7 @@ if snapshot_manifest["source_commit"] != "4daa91791995facc8a329270ec3be495f3f05b
     raise AssertionError("Pinned host contract commit changed")
 for item in snapshot_manifest["files"]:
     raw = (SNAPSHOT / item["path"]).read_bytes()
-    git_blob = hashlib.sha1(f"blob {len(raw)}\\0".encode("ascii") + raw).hexdigest()
+    git_blob = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + bytes([0]) + raw).hexdigest()
     if git_blob != item["source_blob_sha"]:
         raise AssertionError(f"Pinned contract snapshot changed: {item['path']}")
 
