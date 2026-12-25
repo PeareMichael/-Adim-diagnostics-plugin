@@ -65,8 +65,8 @@ function createDiagnosticsRunner(options = {}) {
         Promise.resolve().then(() => check.run(Object.freeze({ signal: controller.signal }))),
         new Promise((_, reject) => {
           timeout = setTimeout(() => {
-            controller.abort();
             reject(new Error("DIAGNOSTIC_TIMEOUT"));
+            controller.abort();
           }, timeoutMs);
         })
       ]);
