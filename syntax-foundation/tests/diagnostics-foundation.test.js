@@ -90,7 +90,7 @@ test("panel reporter does not call host without an explicit capability grant", a
 test("panel reporter uses only display-only v1 panel request with empty actions", async () => {
   let captured;
   const reporter = createHostPanelReporter({
-    grantedCapabilities: ["ui.panel.present"],
+    grantedCapabilities: [{ id: "ui.panel.present", version: 1 }],
     request: async (method, params) => { captured = { method, params }; return { panelId: "diag-1", presentation: "accepted" }; }
   });
   const result = await reporter.present({
@@ -106,7 +106,7 @@ test("panel reporter uses only display-only v1 panel request with empty actions"
 
 test("panel reporter treats permission denial as unavailable and never leaks exception text", async () => {
   const reporter = createHostPanelReporter({
-    grantedCapabilities: ["ui.panel.present"],
+    grantedCapabilities: [{ id: "ui.panel.present", version: 1 }],
     request: async () => { const error = new Error("sensitive internal detail"); error.code = "PERMISSION_DENIED"; throw error; }
   });
   const result = await reporter.present({ overallStatus: "skip", counts: { pass: 0, warn: 0, fail: 0, skip: 0 }, results: [] });
@@ -179,7 +179,7 @@ test("platform probes report an unverified or mismatched host as warning", async
 test("panel output contains real line breaks and never submits panel actions", async () => {
   let captured;
   const reporter = createHostPanelReporter({
-    grantedCapabilities: ["ui.panel.present"],
+    grantedCapabilities: [{ id: "ui.panel.present", version: 1 }],
     request: async (method, params) => {
       captured = { method, params };
       return { panelId: "panel.123", presentation: "accepted" };
@@ -201,7 +201,7 @@ test("panel output contains real line breaks and never submits panel actions", a
 
 test("panel reporter rejects malformed host panel identifiers", async () => {
   const reporter = createHostPanelReporter({
-    grantedCapabilities: ["ui.panel.present"],
+    grantedCapabilities: [{ id: "ui.panel.present", version: 1 }],
     request: async () => ({ panelId: "not a valid panel id", presentation: "accepted" })
   });
   const result = await reporter.present({ overallStatus: "skip", counts: { pass: 0, warn: 0, fail: 0, skip: 0 }, results: [] });
@@ -291,4 +291,16 @@ test("storage and host health probes are not called without their capability gra
   assert.equal(healthCalls, 0);
   assert.equal(report.results.find(result => result.id === "storage.quota").status, "skip");
   assert.equal(report.results.find(result => result.id === "host.health-summary").status, "skip");
+});
+
+
+test("panel reporter does not treat an unsupported grant version as permission", async () => {
+  let calls = 0;
+  const reporter = createHostPanelReporter({
+    grantedCapabilities: [{ id: "ui.panel.present", version: 2 }],
+    request: async () => { calls += 1; return { panelId: "p1", presentation: "accepted" }; }
+  });
+  const result = await reporter.present({ overallStatus: "skip", counts: { pass: 0, warn: 0, fail: 0, skip: 0 }, results: [] });
+  assert.equal(result.reason, "capability_not_granted");
+  assert.equal(calls, 0);
 });
