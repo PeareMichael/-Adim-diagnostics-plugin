@@ -9,7 +9,7 @@ const MAX_DETAIL_LENGTH = 240;
 
 function boundedText(value, maxLength, fallback) {
   if (typeof value !== "string") return fallback;
-  const clean = value.slice(0, maxLength * 4).replace(/[\\u0000-\\u001f\\u007f]/g, " ").trim();
+  const clean = value.slice(0, maxLength * 4).replace(/[\u0000-\u001f\u007f]/g, " ").trim();
   return clean ? clean.slice(0, maxLength) : fallback;
 }
 
