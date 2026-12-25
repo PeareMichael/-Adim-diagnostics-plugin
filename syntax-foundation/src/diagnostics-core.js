@@ -9,7 +9,7 @@ const MAX_DETAIL_LENGTH = 240;
 
 function boundedText(value, maxLength, fallback) {
   if (typeof value !== "string") return fallback;
-  const clean = value.replace(/[\\u0000-\\u001f\\u007f]/g, " ").trim();
+  const clean = value.slice(0, maxLength * 4).replace(/[\\u0000-\\u001f\\u007f]/g, " ").trim();
   return clean ? clean.slice(0, maxLength) : fallback;
 }
 
@@ -185,10 +185,70 @@ function createPlatformChecks(probes = {}) {
       run: async ({ signal }) => {
         const grants = await probes.getGrantedCapabilities({ signal });
         if (!Array.isArray(grants)) return { status: "warn", summary: "Host returned an invalid capability grant list." };
-        const granted = grants.some(item => item && item.id === "ui.panel.present" && item.version === 1);
-        return granted
+        const granted = id => grants.some(item => item && item.id === id && item.version === 1);
+        return granted("ui.panel.present")
           ? { status: "pass", summary: "Information panel capability is granted." }
           : { status: "skip", summary: "Information panel capability is not granted." };
+      }
+    });
+  }
+  if (typeof probes.getGrantedCapabilities === "function") {
+    checks.push({
+      id: "permissions.storage",
+      title: "Private plugin storage permission",
+      category: "permissions",
+      run: async ({ signal }) => {
+        const grants = await probes.getGrantedCapabilities({ signal });
+        if (!Array.isArray(grants)) return { status: "warn", summary: "Host returned an invalid capability grant list." };
+        return grants.some(item => item && item.id === "storage.private" && item.version === 1)
+          ? { status: "pass", summary: "Private plugin storage capability is granted." }
+          : { status: "skip", summary: "Private plugin storage capability is not granted." };
+      }
+    });
+    checks.push({
+      id: "permissions.health-summary",
+      title: "Host health summary permission",
+      category: "permissions",
+      run: async ({ signal }) => {
+        const grants = await probes.getGrantedCapabilities({ signal });
+        if (!Array.isArray(grants)) return { status: "warn", summary: "Host returned an invalid capability grant list." };
+        return grants.some(item => item && item.id === "health.summary.read" && item.version === 1)
+          ? { status: "pass", summary: "Host health summary capability is granted." }
+          : { status: "skip", summary: "Host health summary capability is not granted." };
+      }
+    });
+  }
+  if (typeof probes.getHealthSummary === "function") {
+    checks.push({
+      id: "host.health-summary",
+      title: "Privacy-filtered host health",
+      category: "host",
+      run: async ({ signal }) => {
+        const summary = await probes.getHealthSummary({ signal });
+        const allowedIds = new Set(["browser", "update", "plugin_runtime", "plugin_storage", "network"]);
+        const allowedStatuses = new Set(["ok", "degraded", "unavailable", "unknown"]);
+        if (!summary || summary.schemaVersion !== 1 || !allowedStatuses.has(summary.overallStatus)
+          || !Array.isArray(summary.subsystems) || summary.subsystems.length < 1 || summary.subsystems.length > 5) {
+          return { status: "warn", summary: "Host health summary has an invalid shape." };
+        }
+        const ids = summary.subsystems.map(item => item && item.id);
+        if (ids.some(id => !allowedIds.has(id)) || new Set(ids).size !== ids.length
+          || summary.subsystems.some(item => !item || !allowedStatuses.has(item.status))) {
+          return { status: "warn", summary: "Host health summary contains unsupported subsystem data." };
+        }
+        const details = summary.subsystems
+          .filter(item => item.status !== "ok")
+          .map(item => item.id + ": " + item.status);
+        const status = summary.overallStatus === "ok" ? "pass"
+          : summary.overallStatus === "degraded" ? "warn"
+          : summary.overallStatus === "unavailable" ? "fail"
+          : "skip";
+        return {
+          status,
+          summary: status === "pass" ? "Host reports all available health checks as operational."
+            : "Host health summary reports " + summary.overallStatus + ".",
+          details
+        };
       }
     });
   }
