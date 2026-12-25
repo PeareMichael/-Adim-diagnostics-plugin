@@ -1,0 +1,46 @@
+# SYNTAX Diagnostics Foundation — security review
+
+**Review date:** 25 December 2026  
+**Scope:** Source-level diagnostics runner, injected platform probes and display-only panel adapter.  
+**Contract reference:** Browser repository commit `4daa91791995facc8a329270ec3be495f3f05bfe`, `syntax.plugin-host 0.1.0-draft`.  
+**Disposition:** Prototype review; not a production security approval.
+
+## Controls added
+
+- Diagnostics checks are explicitly registered by trusted package code; the runner does not discover or execute arbitrary third-party code.
+- Maximum 128 checks per run; check identifiers are bounded to 96 characters; check timeouts are constrained to 1–30,000 ms.
+- Checks run sequentially. One failed check does not prevent later checks from being recorded.
+- Each check receives an AbortSignal. Callers can cancel a run; the active check receives cancellation and remaining checks become `skip`.
+- Result status values are closed to `pass`, `warn`, `fail`, `skip`. Summaries/details are bounded, control characters are removed and thrown exception text/stack traces are not copied into results.
+- Result objects and their details arrays are frozen. Aggregate counts and overall status are derived from normalized results.
+- Platform checks use injected probe functions only. They do not call Android, browser or host APIs directly.
+- Storage diagnostics emit only a coarse threshold outcome; usage/quota byte values are not included in reports.
+- Panel display requires an explicit `ui.panel.present` grant. The adapter sends only `ui.panel.present`, bounded plain text, an allowed severity and `actions: []`.
+- Host response panel IDs are bounded and pattern-checked. Permission failures and host exceptions are reduced to generic non-sensitive outcomes.
+- CI receives read-only repository permissions and no publisher/signing credentials.
+
+## Issues corrected during this review
+
+- Panel report line breaks are now real line separators rather than literal backslash-n text.
+- Panel reports reject inconsistent result counts or overall status.
+- Panel IDs returned by the host are checked against the draft protocol shape.
+- Check count, identifier length, cancellation and result immutability have explicit tests.
+- Browser contract schemas and fixtures are pinned to an immutable browser commit and checked against Git blob SHA-1 values before validation.
+
+## Residual risks and limits
+
+1. **Cancellation is cooperative.** `Promise.race` and AbortSignal cannot terminate synchronous CPU-bound JavaScript or a check that ignores its signal. A real host must enforce a hard runtime deadline and terminate the isolated execution context. This prototype does not provide a sandbox.
+2. **Probe trust is external.** Injected probes must be implemented by a future host adapter with narrow, documented broker methods. A malicious or buggy probe can still consume resources or return misleading values.
+3. **Host contract is draft-only.** The browser contract marks `syntax-js-sandbox` proposed/unverified. No bridge, lifecycle, broker, permission store or runtime availability is proven here.
+4. **JSON Schema is not semantic or security validation.** Duplicate JSON keys, UTF-8 byte ceilings, request/session correlation, capability grants/revocation, ZIP parsing, publisher trust, signatures and Android isolation require separate enforcement.
+5. **Schema invariants are partly semantic.** The result schema describes field shapes; code enforces result/count/overall-status consistency. Host protocol schema validation cannot prove a response matches its originating method/session without broker state.
+6. **No hostile archive or binary corpus execution is included.** The pinned fixture set contains schema and semantic JSON fixtures only. The browser's hostile ZIP corpus is documented as not generated.
+7. **No physical-device or real-host integration tests have been run.**
+
+## Explicitly out of scope
+
+No telemetry, network access, filesystem access, browsing history, cookies, page DOM, credentials, automatic repair, shell, native code loading, cross-plugin messaging, package installation, signing, release, publication or merge to `main`.
+
+## Review conclusion
+
+The source-level prototype has bounded inputs/outputs and clear permission boundaries for its narrow panel adapter. It is suitable for continued isolated development and test work only. It must not be described as sandboxed, installable, trusted, host-compatible or production-secure until the residual gates above are independently proven.
