@@ -151,4 +151,4 @@ process.stdout.write([
   "Negative semantic fixtures: " + semanticCases.length + "/" + semanticCases.length + " rejected at semantic layer",
   "Diagnostics result sample: passed",
   "NOTE: schema/fixture validation only; no publisher trust, ZIP admission or host runtime is proven."
-].join("\\n") + "\\n");
+].join(String.fromCharCode(10)) + String.fromCharCode(10));
