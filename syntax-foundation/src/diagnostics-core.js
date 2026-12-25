@@ -166,6 +166,13 @@ function createDiagnosticsRunner(options = {}) {
   return Object.freeze({ run, checkIds: Object.freeze(Array.from(byId.keys())) });
 }
 
+async function readCapabilityGrant(probes, capabilityId, signal) {
+  if (typeof probes.getGrantedCapabilities !== "function") return false;
+  const grants = await probes.getGrantedCapabilities({ signal });
+  if (!Array.isArray(grants)) return null;
+  return grants.some(item => item && item.id === capabilityId && item.version === 1);
+}
+
 function createPlatformChecks(probes = {}) {
   const checks = [];
   if (typeof probes.getHostInfo === "function") {
@@ -189,10 +196,9 @@ function createPlatformChecks(probes = {}) {
       title: "Diagnostics panel permission",
       category: "permissions",
       run: async ({ signal }) => {
-        const grants = await probes.getGrantedCapabilities({ signal });
-        if (!Array.isArray(grants)) return { status: "warn", summary: "Host returned an invalid capability grant list." };
-        const granted = id => grants.some(item => item && item.id === id && item.version === 1);
-        return granted("ui.panel.present")
+        const granted = await readCapabilityGrant(probes, "ui.panel.present", signal);
+        if (granted === null) return { status: "warn", summary: "Host returned an invalid capability grant list." };
+        return granted
           ? { status: "pass", summary: "Information panel capability is granted." }
           : { status: "skip", summary: "Information panel capability is not granted." };
       }
@@ -204,9 +210,9 @@ function createPlatformChecks(probes = {}) {
       title: "Private plugin storage permission",
       category: "permissions",
       run: async ({ signal }) => {
-        const grants = await probes.getGrantedCapabilities({ signal });
-        if (!Array.isArray(grants)) return { status: "warn", summary: "Host returned an invalid capability grant list." };
-        return grants.some(item => item && item.id === "storage.private" && item.version === 1)
+        const granted = await readCapabilityGrant(probes, "storage.private", signal);
+        if (granted === null) return { status: "warn", summary: "Host returned an invalid capability grant list." };
+        return granted
           ? { status: "pass", summary: "Private plugin storage capability is granted." }
           : { status: "skip", summary: "Private plugin storage capability is not granted." };
       }
@@ -216,9 +222,9 @@ function createPlatformChecks(probes = {}) {
       title: "Host health summary permission",
       category: "permissions",
       run: async ({ signal }) => {
-        const grants = await probes.getGrantedCapabilities({ signal });
-        if (!Array.isArray(grants)) return { status: "warn", summary: "Host returned an invalid capability grant list." };
-        return grants.some(item => item && item.id === "health.summary.read" && item.version === 1)
+        const granted = await readCapabilityGrant(probes, "health.summary.read", signal);
+        if (granted === null) return { status: "warn", summary: "Host returned an invalid capability grant list." };
+        return granted
           ? { status: "pass", summary: "Host health summary capability is granted." }
           : { status: "skip", summary: "Host health summary capability is not granted." };
       }
@@ -230,6 +236,9 @@ function createPlatformChecks(probes = {}) {
       title: "Privacy-filtered host health",
       category: "host",
       run: async ({ signal }) => {
+        const granted = await readCapabilityGrant(probes, "health.summary.read", signal);
+        if (granted === null) return { status: "warn", summary: "Host returned an invalid capability grant list." };
+        if (!granted) return { status: "skip", summary: "Host health summary capability is not granted." };
         const summary = await probes.getHealthSummary({ signal });
         const allowedIds = new Set(["browser", "update", "plugin_runtime", "plugin_storage", "network"]);
         const allowedStatuses = new Set(["ok", "degraded", "unavailable", "unknown"]);
@@ -264,6 +273,9 @@ function createPlatformChecks(probes = {}) {
       title: "Plugin storage quota",
       category: "storage",
       run: async ({ signal }) => {
+        const granted = await readCapabilityGrant(probes, "storage.private", signal);
+        if (granted === null) return { status: "warn", summary: "Host returned an invalid capability grant list." };
+        if (!granted) return { status: "skip", summary: "Private plugin storage capability is not granted." };
         const estimate = await probes.getStorageEstimate({ signal });
         if (!estimate || !Number.isFinite(estimate.usageBytes) || !Number.isFinite(estimate.quotaBytes)
           || estimate.usageBytes < 0 || estimate.quotaBytes <= 0 || estimate.usageBytes > estimate.quotaBytes) {
