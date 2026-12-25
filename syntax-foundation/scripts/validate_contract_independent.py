@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Independent Draft 2020-12 validation using python-jsonschema."""
 import json
+import hashlib
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
@@ -12,6 +13,16 @@ FORMAT_CHECKER = FormatChecker()
 
 def load_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+snapshot_manifest = load_json(SNAPSHOT / "SNAPSHOT.json")
+if snapshot_manifest["source_commit"] != "4daa91791995facc8a329270ec3be495f3f05bfe":
+    raise AssertionError("Pinned host contract commit changed")
+for item in snapshot_manifest["files"]:
+    raw = (SNAPSHOT / item["path"]).read_bytes()
+    git_blob = hashlib.sha1(f"blob {len(raw)}\\0".encode("ascii") + raw).hexdigest()
+    if git_blob != item["source_blob_sha"]:
+        raise AssertionError(f"Pinned contract snapshot changed: {item['path']}")
 
 
 def validator(path: Path):
