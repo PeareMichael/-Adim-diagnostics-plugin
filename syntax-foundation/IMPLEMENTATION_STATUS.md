@@ -11,6 +11,7 @@
 - Injected platform probes for host bridge identity, versioned capability grants, private storage quota and privacy-filtered host health.
 - Storage and health-summary probes are not invoked without the exact `storage.private@1` / `health.summary.read@1` grant.
 - Display-only panel adapter requires `ui.panel.present@1`, validates host panel IDs, emits bounded plain text and always sends `actions: []`.
+- Host health response timestamps are checked for valid UTC calendar dates and clock ranges, not merely a matching string pattern.
 - Versioned diagnostics result schema.
 - Immutable copy of four browser-owned host schemas, capability catalogue and positive/negative fixtures pinned to browser commit `4daa91791995facc8a329270ec3be495f3f05bfe`; snapshot files are verified against source Git blob hashes.
 - Two independent Draft 2020-12 validation paths: Ajv 8.17.1 + ajv-formats 3.0.1 and Python jsonschema 4.23.0 with FormatChecker.
@@ -19,9 +20,9 @@
 
 ## Latest verified CI
 
-GitHub Actions run [51843647488](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51843647488) completed successfully on commit `a85fe4394d9689b1b714101d31bf59f88c70b137`.
+GitHub Actions run [51851748736](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51851748736) completed successfully on commit `d2ecdeaed73b079abefbcc107779908d211e2174`.
 
-- Node unit tests: **23 passed, 0 failed, 0 skipped**.
+- Node unit tests: **35 passed, 0 failed, 0 skipped**.
 - Ajv Draft 2020-12 meta-schema validation: **5/5 schemas passed**.
 - Positive fixtures: **6/6 passed**.
 - Negative schema fixtures: **3/3 rejected as expected**.
