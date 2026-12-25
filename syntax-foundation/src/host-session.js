@@ -8,7 +8,7 @@ const SEMVER=/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/,SAFE=/^[A-Za-
 const STOP=new Set(["user_disabled","permission_revoked","host_shutdown","update","uninstall","runtime_failure","resource_limit"]);
 const obj=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 function isUtcDateTime(value){
- const m=typeof value==="string"&&/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d+)?Z$/.exec(value);
+ const m=typeof value==="string"&&/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/.exec(value);
  if(!m)return false;
  const year=Number(m[1]),month=Number(m[2]),day=Number(m[3]),hour=Number(m[4]),minute=Number(m[5]),second=Number(m[6]);
  if(month<1||month>12||hour>23||minute>59||second>59)return false;
