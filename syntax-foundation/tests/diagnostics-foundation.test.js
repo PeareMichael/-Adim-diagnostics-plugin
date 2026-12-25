@@ -321,3 +321,41 @@ test("host request deadline rejects even if transport ignores abort",async()=>{c
 test("diagnostics host adapter runs health check and presents display-only report",async()=>{const calls=[];const s=createHostSession({transport:async r=>{calls.push(r.method);if(r.method==="health.summary.read")return hostResponse(r,{schemaVersion:1,checkedAt:"2026-12-25T12:00:00Z",overallStatus:"degraded",subsystems:[{id:"browser",status:"ok"},{id:"network",status:"degraded"}]});if(r.method==="ui.panel.present"){assert.deepEqual(r.params.actions,[]);return hostResponse(r,{panelId:"diag-panel-1",presentation:"accepted"});}throw Error("unexpected method");}});s.handleEvent(startEvent());const result=await createDiagnosticsHostAdapter({session:s}).runAndPresent();assert.equal(result.report.results.find(x=>x.id==="host.health-summary").status,"warn");assert.equal(result.presentation.status,"shown");assert.deepEqual(calls,["health.summary.read","ui.panel.present"]);});
 test("diagnostics adapter skips health and panel calls when grants are absent",async()=>{let calls=0;const s=createHostSession({transport:async()=>{calls++;throw Error("must not send");}});s.handleEvent(startEvent([]));const a=createDiagnosticsHostAdapter({session:s});const report=await a.run();assert.equal(report.results.find(x=>x.id==="host.health-summary").status,"skip");assert.equal((await a.present(report)).reason,"capability_not_granted");assert.equal(calls,0);});
 test("update pending ends session and blocks later lifecycle events",()=>{const s=createHostSession({transport:async()=>null});s.handleEvent(startEvent());s.handleEvent({protocol:"syntax.plugin/1",type:"event",event:"lifecycle.update_pending",params:{targetVersion:"0.2.0"}});assert.equal(s.state,"stopped");assert.throws(()=>s.handleEvent({protocol:"syntax.plugin/1",type:"event",event:"lifecycle.permission_changed",params:{capabilityId:"health.summary.read",version:1,granted:true}}),/invalid in current state/);});
+
+
+test("host session rejects impossible UTC calendar timestamps in health responses", async () => {
+  const invalidTimes = [
+    "2026-13-01T12:00:00Z",
+    "2026-02-29T12:00:00Z",
+    "2026-04-31T12:00:00Z",
+    "2026-12-25T24:00:00Z",
+    "2026-12-25T12:60:00Z",
+    "2026-12-25T12:00:60Z"
+  ];
+  for (const checkedAt of invalidTimes) {
+    const session = createHostSession({
+      transport: async request => hostResponse(request, {
+        schemaVersion: 1,
+        checkedAt,
+        overallStatus: "ok",
+        subsystems: [{ id: "browser", status: "ok" }]
+      })
+    });
+    session.handleEvent(startEvent());
+    await assert.rejects(session.request("health.summary.read", {}), /Invalid health summary/);
+  }
+});
+
+test("host session accepts valid leap-day and fractional UTC timestamps", async () => {
+  const session = createHostSession({
+    transport: async request => hostResponse(request, {
+      schemaVersion: 1,
+      checkedAt: "2024-02-29T23:59:59.123456Z",
+      overallStatus: "ok",
+      subsystems: [{ id: "browser", status: "ok" }]
+    })
+  });
+  session.handleEvent(startEvent());
+  const result = await session.request("health.summary.read", {});
+  assert.equal(result.checkedAt, "2024-02-29T23:59:59.123456Z");
+});
