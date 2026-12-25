@@ -3,30 +3,42 @@
 const REQUIRED_CAPABILITY = "ui.panel.present";
 const MAX_PANEL_TITLE = 80;
 const MAX_PANEL_BODY = 1200;
+const STATUSES = new Set(["pass", "warn", "fail", "skip"]);
 
-function cleanText(value, maxLength) {
-  return String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").trim().slice(0, maxLength);
+function cleanText(value, maxLength, fallback = "") {
+  if (typeof value !== "string") return fallback;
+  return value.replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/g, " ").trim().slice(0, maxLength);
 }
 
 function formatReport(report) {
-  if (!report || !report.counts || !Array.isArray(report.results)) {
+  if (!report || !report.counts || !Array.isArray(report.results)
+    || !STATUSES.has(report.overallStatus)) {
     throw new TypeError("A normalized diagnostics report is required");
   }
-  const counts = report.counts;
+  for (const key of ["pass", "warn", "fail", "skip"]) {
+    if (!Number.isSafeInteger(report.counts[key]) || report.counts[key] < 0) {
+      throw new TypeError("Diagnostics report counts are invalid");
+    }
+  }
   const lines = [
     "Diagnostics: " + report.overallStatus.toUpperCase(),
-    "Passed: " + counts.pass + " | Warnings: " + counts.warn,
-    "Failed: " + counts.fail + " | Skipped: " + counts.skip
+    "Passed: " + report.counts.pass + " | Warnings: " + report.counts.warn,
+    "Failed: " + report.counts.fail + " | Skipped: " + report.counts.skip
   ];
   for (const result of report.results.slice(0, 8)) {
-    lines.push(result.id + ": " + result.status + " — " + result.summary);
+    if (!result || typeof result.id !== "string" || !STATUSES.has(result.status)) continue;
+    const id = cleanText(result.id, 96, "unknown.check");
+    const summary = cleanText(result.summary, 180, "No summary supplied.");
+    lines.push(id + ": " + result.status + " — " + summary);
   }
-  return cleanText(lines.join("\\n"), MAX_PANEL_BODY);
+  return lines.join("\n").slice(0, MAX_PANEL_BODY);
 }
 
 function createHostPanelReporter(options = {}) {
   const request = options.request;
-  const grantedCapabilities = new Set(options.grantedCapabilities || []);
+  const grantedCapabilities = new Set(
+    Array.isArray(options.grantedCapabilities) ? options.grantedCapabilities : []
+  );
   if (typeof request !== "function") throw new TypeError("request must be a host broker function");
 
   return Object.freeze({
@@ -34,17 +46,22 @@ function createHostPanelReporter(options = {}) {
       if (!grantedCapabilities.has(REQUIRED_CAPABILITY)) {
         return Object.freeze({ status: "unavailable", reason: "capability_not_granted" });
       }
+      const panelTitle = cleanText(options.title || "SYNTAX Diagnostics", MAX_PANEL_TITLE, "SYNTAX Diagnostics");
       const params = Object.freeze({
-        title: cleanText(options.title || "SYNTAX Diagnostics", MAX_PANEL_TITLE),
+        title: panelTitle,
         body: formatReport(report),
         severity: report.counts.fail > 0 ? "error"
           : report.counts.warn > 0 ? "warning"
-          : "success",
+          : report.counts.pass > 0 ? "success"
+          : "info",
         actions: Object.freeze([])
       });
       try {
         const result = await request("ui.panel.present", params);
-        if (!result || result.presentation !== "accepted" || typeof result.panelId !== "string") {
+        if (!result || result.presentation !== "accepted"
+          || typeof result.panelId !== "string"
+          || result.panelId.length < 1 || result.panelId.length > 64
+          || !/^[A-Za-z0-9._-]+$/.test(result.panelId)) {
           return Object.freeze({ status: "unavailable", reason: "invalid_host_response" });
         }
         return Object.freeze({ status: "shown", panelId: result.panelId });
