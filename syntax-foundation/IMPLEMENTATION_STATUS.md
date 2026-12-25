@@ -44,3 +44,14 @@ This is schema, fixture and source-level test evidence only. It does not prove p
 - Real host panel integration and cross-repository runtime fixture tests.
 
 No manifest, plugin identity, signing key, signature, installable package, release, merge to main or EXTENZA modification is part of this work.
+
+
+## SYNTAX v1 lifecycle/broker adapter
+
+- Added `src/host-session.js` for lifecycle event handling, session-bound monotonic request IDs, method-to-capability mapping, grant checks, response correlation, method-specific result validation, deadlines and cancellation on stop/revocation/host recovery.
+- Added `src/diagnostics-host-adapter.js` to connect the diagnostics runner and display-only reporter to v1 `health.summary.read` and `ui.panel.present` methods.
+- Added 10 simulated broker tests covering grant denial/revocation, request correlation, lifecycle transitions, timeouts, health summary privacy and panel presentation.
+- Storage quota diagnostics remain omitted: protocol v1 has no quota-estimate method.
+- The SYNTAX Android source branch inspected has no plugin runtime, lifecycle manager or capability broker. This adapter is ready for a real transport but no live host integration is claimed.
+
+CI must pass on this new commit before this stage is treated as validated. Android runtime, hard termination and broker implementation remain outstanding.

@@ -1,0 +1,74 @@
+"use strict";
+const PROTOCOL="syntax.plugin/1";
+const METHOD_CAP={"ui.panel.present":"ui.panel.present","health.summary.read":"health.summary.read","storage.get":"storage.private","storage.put":"storage.private","storage.delete":"storage.private"};
+const CAPS=new Set(["ui.panel.present","health.summary.read","storage.private"]);
+const ERRORS=new Set(["INVALID_MESSAGE","UNSUPPORTED_PROTOCOL","UNKNOWN_METHOD","INVALID_PARAMS","PERMISSION_DENIED","PLUGIN_DISABLED","SESSION_CLOSED","REQUEST_TIMEOUT","RESOURCE_LIMIT","STORAGE_QUOTA_EXCEEDED","SCHEMA_MISMATCH","HOST_UNAVAILABLE","INTERNAL_ERROR"]);
+const HEALTH=new Set(["ok","degraded","unavailable","unknown"]),SUBSYSTEMS=new Set(["browser","update","plugin_runtime","plugin_storage","network"]);
+const SEMVER=/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/,SAFE=/^[A-Za-z0-9._-]+$/;
+const STOP=new Set(["user_disabled","permission_revoked","host_shutdown","update","uninstall","runtime_failure","resource_limit"]);
+const obj=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+function exact(x,keys){return obj(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));}
+function err(message,code="INVALID_MESSAGE"){const e=new Error(message);e.code=code;return e;}
+function validateParams(m,p){
+ if(!obj(p))throw err("Params must be an object.");
+ if(m==="ui.panel.present"){if(!exact(p,["title","body","severity","actions"])||typeof p.title!=="string"||p.title.length<1||p.title.length>80||typeof p.body!=="string"||p.body.length>8192||!["info","success","warning","error"].includes(p.severity)||!Array.isArray(p.actions)||p.actions.length!==0)throw err("Invalid panel params.");return;}
+ if(m==="health.summary.read"){if(Object.keys(p).length!==0)throw err("Health summary requires empty params.");return;}
+ if(m==="storage.get"||m==="storage.delete"){if(!exact(p,["key"])||typeof p.key!=="string"||!/^[a-z0-9][a-z0-9._-]{0,127}$/.test(p.key))throw err("Invalid storage key.");return;}
+ if(m==="storage.put"){if(!exact(p,["key","value"])||typeof p.key!=="string"||!/^[a-z0-9][a-z0-9._-]{0,127}$/.test(p.key))throw err("Invalid storage params.");let s;try{s=JSON.stringify(p.value);}catch(_){throw err("Storage value is not JSON serializable.");}if(s===undefined||new TextEncoder().encode(s).length>16384)throw err("Storage value exceeds v1 limit.");return;}
+ throw err("Unknown method.");
+}
+function validateResult(m,r){
+ if(!obj(r))throw err("Host result must be an object.");
+ if(m==="ui.panel.present"){if(!exact(r,["panelId","presentation"])||r.presentation!=="accepted"||typeof r.panelId!=="string"||r.panelId.length<1||r.panelId.length>64||!SAFE.test(r.panelId))throw err("Invalid panel response.");}
+ else if(m==="health.summary.read"){if(!exact(r,["schemaVersion","checkedAt","overallStatus","subsystems"])||r.schemaVersion!==1||typeof r.checkedAt!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(r.checkedAt)||!HEALTH.has(r.overallStatus)||!Array.isArray(r.subsystems)||r.subsystems.length<1||r.subsystems.length>5)throw err("Invalid health summary.");const seen=new Set();for(const s of r.subsystems){if(!exact(s,["id","status"])||!SUBSYSTEMS.has(s.id)||!HEALTH.has(s.status)||seen.has(s.id))throw err("Invalid health subsystem.");seen.add(s.id);}}
+ else if(m==="storage.get"){if(r.found===false){if(!exact(r,["found"]))throw err("Invalid storage result.");}else if(r.found===true){if(!exact(r,["found","value"]))throw err("Invalid storage result.");}else throw err("Invalid storage result.");}
+ else if(m==="storage.put"&&(!exact(r,["stored"])||r.stored!==true))throw err("Invalid storage result.");
+ else if(m==="storage.delete"&&(!exact(r,["deleted"])||typeof r.deleted!=="boolean"))throw err("Invalid storage result.");
+}
+function createHostSession(options={}){
+ const transport=options.transport,defaultTimeout=options.requestTimeoutMs===undefined?5000:options.requestTimeoutMs;
+ if(typeof transport!=="function")throw new TypeError("transport must be a session-bound broker transport");
+ if(!Number.isSafeInteger(defaultTimeout)||defaultTimeout<1||defaultTimeout>30000)throw new RangeError("Invalid request timeout");
+ let state="awaiting_start",hostState="ready",sessionContext=null,hostApiVersion=null,pluginVersion=null,seq=0;
+ const grants=new Map(),pending=new Set(),sessionAbort=new AbortController();
+ function cancel(cap,code,msg){for(const p of pending)if(!cap||p.capability===cap)p.controller.abort(err(msg,code));}
+ function active(){if(state!=="active")throw err("Session is not active.","SESSION_CLOSED");if(hostState==="offline"||hostState==="recovering")throw err("Host is unavailable.","HOST_UNAVAILABLE");}
+ function getGrantedCapabilities(){return Object.freeze(Array.from(grants,([id,version])=>Object.freeze({id,version})));}
+ function handleEvent(e){
+  if(!obj(e)||e.protocol!==PROTOCOL||e.type!=="event"||typeof e.event!=="string"||!obj(e.params))throw err("Invalid lifecycle envelope.");
+  if(e.event==="lifecycle.start"){
+   if(state!=="awaiting_start"||!exact(e,["protocol","type","event","params"])||!exact(e.params,["hostApiVersion","pluginVersion","grantedCapabilities","sessionContext"])||typeof e.params.hostApiVersion!=="string"||!SEMVER.test(e.params.hostApiVersion)||typeof e.params.pluginVersion!=="string"||!SEMVER.test(e.params.pluginVersion)||typeof e.params.sessionContext!=="string"||e.params.sessionContext.length<16||e.params.sessionContext.length>256||!Array.isArray(e.params.grantedCapabilities)||e.params.grantedCapabilities.length>16)throw err("Invalid or repeated lifecycle.start.");
+   for(const g of e.params.grantedCapabilities){if(!exact(g,["id","version"])||!CAPS.has(g.id)||g.version!==1||grants.has(g.id))throw err("Invalid or duplicate grant.");grants.set(g.id,1);}
+   hostApiVersion=e.params.hostApiVersion;pluginVersion=e.params.pluginVersion;sessionContext=e.params.sessionContext;state="active";return Object.freeze({accepted:true,state});
+  }
+  if(state!=="active"||!exact(e,["protocol","type","event","params"]))throw err("Lifecycle event is invalid in current state.");
+  if(e.event==="lifecycle.stop"){if(!exact(e.params,["reason"])||!STOP.has(e.params.reason))throw err("Invalid stop event.");state="stopped";sessionAbort.abort(err("Host stopped session.","SESSION_CLOSED"));cancel(null,"SESSION_CLOSED","Host stopped session.");}
+  else if(e.event==="lifecycle.permission_changed"){const p=e.params;if(!exact(p,["capabilityId","version","granted"])||!CAPS.has(p.capabilityId)||p.version!==1||typeof p.granted!=="boolean")throw err("Invalid permission event.");if(p.granted)grants.set(p.capabilityId,1);else{grants.delete(p.capabilityId);cancel(p.capabilityId,"PERMISSION_DENIED","Capability revoked.");}}
+  else if(e.event==="lifecycle.host_state_changed"){if(!exact(e.params,["state"])||!["ready","degraded","offline","recovering"].includes(e.params.state))throw err("Invalid host state event.");hostState=e.params.state;if(hostState==="offline"||hostState==="recovering")cancel(null,"HOST_UNAVAILABLE","Host unavailable.");}
+  else if(e.event==="lifecycle.update_pending"){if(!exact(e.params,["targetVersion"])||typeof e.params.targetVersion!=="string"||!SEMVER.test(e.params.targetVersion))throw err("Invalid update event.");state="stopped";sessionAbort.abort(err("Update pending.","SESSION_CLOSED"));cancel(null,"SESSION_CLOSED","Update pending.");}
+  else throw err("Unknown lifecycle event.");
+  return Object.freeze({accepted:true,state,hostState});
+ }
+ async function request(method,p,opts={}){
+  active();if(!Object.hasOwn(METHOD_CAP,method))throw err("Unknown method.");validateParams(method,p);
+  const capability=METHOD_CAP[method];if(!grants.has(capability))throw err("Capability not granted.","PERMISSION_DENIED");
+  const timeout=opts.timeoutMs===undefined?defaultTimeout:opts.timeoutMs;if(!Number.isSafeInteger(timeout)||timeout<1||timeout>30000)throw new RangeError("Invalid timeout");
+  const external=opts.signal;if(external!==undefined&&(!external||typeof external.addEventListener!=="function"))throw new TypeError("signal must be AbortSignal");if(external&&external.aborted)throw err("Request cancelled.","REQUEST_TIMEOUT");if(seq>=999999999)throw new RangeError("Request ID exhausted");
+  const id="r-"+String(++seq).padStart(6,"0"),controller=new AbortController(),item={controller,capability};pending.add(item);let timer,externalAbort,sessionAbortHandler,abortListener;
+  try{
+   const aborted=new Promise((_,reject)=>{abortListener=()=>reject(controller.signal.reason||err("Request aborted.","REQUEST_TIMEOUT"));controller.signal.addEventListener("abort",abortListener,{once:true});});
+   if(external){externalAbort=()=>controller.abort(err("Caller cancelled.","REQUEST_TIMEOUT"));external.addEventListener("abort",externalAbort,{once:true});}
+   sessionAbortHandler=()=>controller.abort(sessionAbort.signal.reason||err("Session ended.","SESSION_CLOSED"));sessionAbort.signal.addEventListener("abort",sessionAbortHandler,{once:true});
+   timer=setTimeout(()=>controller.abort(err("Request deadline expired.","REQUEST_TIMEOUT")),timeout);
+   const message=Object.freeze({protocol:PROTOCOL,type:"request",id,method,params:p});
+   const response=await Promise.race([Promise.resolve().then(()=>transport(message,Object.freeze({signal:controller.signal,timeoutMs:timeout}))),aborted]);
+   if(controller.signal.aborted)throw controller.signal.reason;
+   if(!obj(response)||response.protocol!==PROTOCOL||response.type!=="response"||response.id!==id)throw err("Response does not match outstanding request/session.");
+   if(response.ok===false){if(!exact(response,["protocol","type","id","ok","error"])||!exact(response.error,["code","message"])||!ERRORS.has(response.error.code)||typeof response.error.message!=="string"||response.error.message.length<1||response.error.message.length>240)throw err("Invalid host error response.");throw err("Host request failed: "+response.error.code,response.error.code);}
+   if(!exact(response,["protocol","type","id","ok","result"])||response.ok!==true)throw err("Invalid success response.");
+   validateResult(method,response.result);active();if(!grants.has(capability))throw err("Grant revoked during request.","PERMISSION_DENIED");return response.result;
+  }finally{if(timer)clearTimeout(timer);if(external&&externalAbort)external.removeEventListener("abort",externalAbort);if(sessionAbortHandler)sessionAbort.signal.removeEventListener("abort",sessionAbortHandler);if(abortListener)controller.signal.removeEventListener("abort",abortListener);pending.delete(item);}
+ }
+ return Object.freeze({handleEvent,request,getGrantedCapabilities,get state(){return state;},get hostState(){return hostState;},get signal(){return sessionAbort.signal;},get sessionContext(){return sessionContext;},get hostInfo(){return hostApiVersion?Object.freeze({available:state==="active",contractId:"syntax.plugin-host",protocol:PROTOCOL,hostApiVersion,pluginVersion}):null;}});
+}
+module.exports={createHostSession,PROTOCOL,CAPABILITY_BY_METHOD:METHOD_CAP};
