@@ -5,43 +5,47 @@
 **Contract:** `syntax.plugin-host 0.1.0-draft`  
 **Status:** Source-level prototype only. Not an installable or signed plugin.
 
-## What exists in this package
+## Foundation
 
-- A reusable check registry and runner.
-- Stable plugin-scoped check identifiers.
+- Reusable check registry and sequential diagnostics runner.
+- Stable check IDs; maximum 128 checks per run.
 - Normalized outcomes: `pass`, `warn`, `fail`, `skip`.
-- Sequential execution, bounded wait time, abort signalling and per-check failure isolation.
-- Redacted generic failure messages and bounded output.
-- A host-panel adapter that requires an explicit `ui.panel.present` grant and emits display-only panels with `actions: []`.
-- Node built-in tests for the core and host adapter.
+- Per-check deadline (1–30,000 ms), cooperative abort signalling and per-check failure isolation.
+- Caller cancellation; unstarted checks are recorded as skipped.
+- Bounded, sanitized, immutable results and aggregate status/count invariants.
+- Injected platform probes for host bridge, panel permission and plugin storage quota. These do not call host APIs directly.
+- Display-only host panel adapter requiring explicit `ui.panel.present` grant and always sending `actions: []`.
 
-## Important contract boundary
+## Contract and schema validation
 
-The SYNTAX host contract is still a draft. The runtime identifier `syntax-js-sandbox` is proposed and unverified. The host's health summary is not the diagnostics result schema; this package defines its own separately versioned draft result model. This prototype does not claim host compatibility, sandbox isolation, package admission, publisher trust, ZIP safety, Android runtime operation or physical-device validation.
+The browser-owned contract schemas and JSON fixtures are copied into `contract-snapshot/` from the immutable source commit above. `SNAPSHOT.json` records each source Git blob SHA; both validators verify the copied bytes against those pins.
 
-The host adapter expects the host broker to be injected by a future verified runtime. It does not create a bridge, grant permissions, access browser internals or call undocumented APIs.
-
-## Run tests
-
-From this directory:
+Run:
 
 ```sh
+npm install --ignore-scripts --no-audit --no-fund
 npm test
+python scripts/validate_contract_independent.py
 ```
+
+The Node validator uses pinned Ajv Draft 2020-12 plus format validation. The independent Python validator uses pinned `jsonschema` Draft 2020-12 with `FormatChecker`. Tests cover schema meta-validation, positive/negative fixtures, semantic manifest cases, capability-to-method mapping and the diagnostics result schema.
+
+Schema validation does not establish package trust, signature validity, ZIP safety, host runtime compatibility or permission enforcement.
+
+## Security boundary
+
+The host contract remains a draft. The runtime identifier `syntax-js-sandbox` is proposed and unverified. This prototype does not create a bridge, grant permissions, access browser internals or call undocumented APIs.
+
+Cancellation is cooperative only. The actual host must enforce hard execution deadlines and terminate unresponsive runtime contexts. This package does not itself provide a sandbox.
+
+See [SECURITY_REVIEW.md](SECURITY_REVIEW.md) for controls, residual risks and review disposition.
 
 ## Deliberately not included
 
-- No plugin manifest or publisher identity has been assigned.
+- No manifest or publisher identity assigned.
 - No signing key, signature, package ZIP or release asset.
-- No automatic repair, telemetry, network, filesystem, page DOM, cookies, credentials or browsing-history access.
+- No telemetry, network, filesystem, page DOM, cookies, credentials, browsing history, shell or native code.
+- No automatic repair or cross-plugin messaging.
 - No direct integration with EXTENZA runtime or code.
-- No merge, reset or deletion of the existing repository branches.
-
-## Next gates
-
-1. Owner acceptance and threat review of the browser-owned host contract.
-2. Independent JSON Schema and semantic contract validation.
-3. Hostile ZIP corpus and trusted publisher design.
-4. Runtime broker and JavaScriptSandbox proof on supported Android devices.
-5. A separately approved SYNTAX plugin identity and manifest.
-6. Cross-repository fixture tests and real-browser integration.
+- No merge, reset or deletion of existing repository branches.
+- No physical Android validation or real SYNTAX host integration claimed.
