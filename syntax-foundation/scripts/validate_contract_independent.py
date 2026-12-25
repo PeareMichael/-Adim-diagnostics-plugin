@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Independent Draft 2020-12 validation using python-jsonschema."""
+import json
+from pathlib import Path
+
+from jsonschema import Draft202012Validator, FormatChecker
+
+ROOT = Path(__file__).resolve().parents[1]
+SNAPSHOT = ROOT / "contract-snapshot"
+FORMAT_CHECKER = FormatChecker()
+
+
+def load_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def validator(path: Path):
+    schema = load_json(path)
+    if schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema":
+        raise AssertionError(f"Not a Draft 2020-12 schema: {path}")
+    Draft202012Validator.check_schema(schema)
+    return Draft202012Validator(schema, format_checker=FORMAT_CHECKER)
+
+
+schemas = {
+    "manifest": validator(SNAPSHOT / "schemas/plugin-manifest.schema.json"),
+    "protocol": validator(SNAPSHOT / "schemas/plugin-protocol.schema.json"),
+    "publisher": validator(SNAPSHOT / "schemas/publisher-statement.schema.json"),
+    "catalogue": validator(SNAPSHOT / "schemas/plugin-capability-catalogue.schema.json"),
+    "diagnostics": validator(ROOT / "schemas/diagnostics-result.schema.json"),
+}
+
+catalogue = load_json(SNAPSHOT / "contracts/plugin-capabilities.json")
+schemas["catalogue"].validate(catalogue)
+
+positive = [
+    ("manifest", "manifest.valid-minimal.json"),
+    ("protocol", "protocol.request-panel.json"),
+    ("protocol", "protocol.request-storage-put.json"),
+    ("protocol", "protocol.response-health-summary.json"),
+    ("protocol", "protocol.error-permission-denied.json"),
+    ("publisher", "publisher-statement.shape-only.json"),
+]
+for schema_name, fixture_name in positive:
+    fixture = load_json(SNAPSHOT / "contracts/fixtures" / fixture_name)
+    schemas[schema_name].validate(fixture)
+
+negative = [
+    ("manifest", "manifest.invalid-unknown-field.json"),
+    ("protocol", "protocol.invalid-unknown-method.json"),
+    ("publisher", "publisher-statement.invalid-non-utc.json"),
+]
+for schema_name, fixture_name in negative:
+    fixture = load_json(SNAPSHOT / "contracts/fixtures" / fixture_name)
+    errors = list(schemas[schema_name].iter_errors(fixture))
+    if not errors:
+        raise AssertionError(f"Negative fixture unexpectedly passed: {fixture_name}")
+
+semantic = [
+    "manifest.invalid-duplicate-capability-id.json",
+    "manifest.invalid-api-range.json",
+    "manifest.invalid-entry-not-in-inventory.json",
+]
+for fixture_name in semantic:
+    fixture = load_json(SNAPSHOT / "contracts/fixtures" / fixture_name)
+    schemas["manifest"].validate(fixture)
+
+sample = {
+    "schema": "syntax.diagnostics-result/0.1.0-draft",
+    "checkedAt": "2026-12-25T00:00:00Z",
+    "results": [{"id": "runtime.start", "status": "pass", "summary": "Ready", "details": []}],
+    "counts": {"pass": 1, "warn": 0, "fail": 0, "skip": 0},
+    "overallStatus": "pass",
+}
+schemas["diagnostics"].validate(sample)
+
+print("Independent python-jsonschema Draft 2020-12 validation: 5/5 schemas passed")
+print(f"Positive fixtures: {len(positive)}/{len(positive)} passed")
+print(f"Negative schema fixtures: {len(negative)}/{len(negative)} rejected as expected")
+print(f"Semantic-layer fixtures: {len(semantic)}/{len(semantic)} passed structural validation for separate semantic checks")
+print("Diagnostics result sample: passed")
+print("NOTE: schema validation only; no publisher trust, ZIP admission or host runtime is proven.")
