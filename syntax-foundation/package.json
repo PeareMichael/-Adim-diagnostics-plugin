@@ -5,9 +5,14 @@
   "description": "Draft reusable diagnostics engine and host-panel adapter for SYNTAX.",
   "type": "commonjs",
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "test": "npm run validate:schemas && node --test tests/*.test.js",
+    "validate:schemas": "node scripts/validate-contract.js"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1"
   }
 }
