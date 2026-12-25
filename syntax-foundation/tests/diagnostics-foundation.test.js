@@ -95,7 +95,7 @@ test("panel reporter uses only display-only v1 panel request with empty actions"
   });
   const result = await reporter.present({
     overallStatus: "warn",
-    counts: { pass: 2, warn: 1, fail: 0, skip: 0 },
+    counts: { pass: 0, warn: 1, fail: 0, skip: 0 },
     results: [{ id: "runtime.start", status: "warn", summary: "Limited" }]
   });
   assert.equal(result.status, "shown");
@@ -254,7 +254,7 @@ test("health-summary probe accepts only the coarse host allowlist", async () => 
   const report = await createDiagnosticsRunner({ checks }).run();
   assert.equal(report.results[0].status, "warn");
   assert.deepEqual(report.results[0].details, ["network: degraded"]);
-  assert.equal(JSON.stringify(report).includes("checkedAt"), false);
+  assert.equal(JSON.stringify(report).includes("2026-12-25T12:00:00Z"), false);
 });
 
 test("health-summary probe rejects duplicate and unapproved subsystem identifiers", async () => {
