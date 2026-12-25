@@ -7,7 +7,7 @@ const STATUSES = new Set(["pass", "warn", "fail", "skip"]);
 
 function cleanText(value, maxLength, fallback = "") {
   if (typeof value !== "string") return fallback;
-  return value.replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/g, " ").trim().slice(0, maxLength);
+  return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").trim().slice(0, maxLength);
 }
 
 function formatReport(report) {
