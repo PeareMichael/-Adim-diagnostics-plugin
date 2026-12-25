@@ -80,7 +80,7 @@ test("panel reporter does not call host without an explicit capability grant", a
   let calls = 0;
   const reporter = createHostPanelReporter({ request: async () => { calls += 1; return { panelId: "p1", presentation: "accepted" }; } });
   const result = await reporter.present({
-    overallStatus: "pass", counts: { pass: 1, warn: 0, fail: 0, skip: 0 }, results: []
+    overallStatus: "skip", counts: { pass: 0, warn: 0, fail: 0, skip: 0 }, results: []
   });
   assert.equal(result.status, "unavailable");
   assert.equal(result.reason, "capability_not_granted");
@@ -109,9 +109,9 @@ test("panel reporter treats permission denial as unavailable and never leaks exc
     grantedCapabilities: ["ui.panel.present"],
     request: async () => { const error = new Error("sensitive internal detail"); error.code = "PERMISSION_DENIED"; throw error; }
   });
-  const result = await reporter.present({ overallStatus: "pass", counts: { pass: 1, warn: 0, fail: 0, skip: 0 }, results: [] });
+  const result = await reporter.present({ overallStatus: "skip", counts: { pass: 0, warn: 0, fail: 0, skip: 0 }, results: [] });
   assert.deepEqual(result, { status: "unavailable", reason: "permission_denied" });
-  assert.equal(formatReport({ overallStatus: "pass", counts: { pass: 1, warn: 0, fail: 0, skip: 0 }, results: [] }).includes("sensitive"), false);
+  assert.equal(formatReport({ overallStatus: "skip", counts: { pass: 0, warn: 0, fail: 0, skip: 0 }, results: [] }).includes("sensitive"), false);
 });
 
 test("diagnostics result schema is independently versioned from host health summary", () => {
@@ -204,6 +204,6 @@ test("panel reporter rejects malformed host panel identifiers", async () => {
     grantedCapabilities: ["ui.panel.present"],
     request: async () => ({ panelId: "not a valid panel id", presentation: "accepted" })
   });
-  const result = await reporter.present({ overallStatus: "pass", counts: { pass: 1, warn: 0, fail: 0, skip: 0 }, results: [] });
+  const result = await reporter.present({ overallStatus: "skip", counts: { pass: 0, warn: 0, fail: 0, skip: 0 }, results: [] });
   assert.deepEqual(result, { status: "unavailable", reason: "invalid_host_response" });
 });
