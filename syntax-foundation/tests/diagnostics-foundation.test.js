@@ -192,7 +192,7 @@ test("panel output contains real line breaks and never submits panel actions", a
   };
   const body = formatReport(report);
   assert.equal(body.includes("\\n"), true);
-  assert.equal(body.includes("\\\\n"), false);
+  assert.equal(body.includes("\\n"), false);
   const result = await reporter.present(report);
   assert.equal(result.status, "shown");
   assert.deepEqual(captured.params.actions, []);
