@@ -1,6 +1,7 @@
 "use strict";
 
 const fs = require("node:fs");
+const crypto = require("node:crypto");
 const path = require("node:path");
 const Ajv2020 = require("ajv/dist/2020");
 const addFormats = require("ajv-formats");
@@ -22,6 +23,18 @@ function loadSchema(relativePath) {
   return readJson(relativePath === schemaPaths.diagnostics
     ? path.join(root, "schemas", relativePath)
     : path.join(snapshot, relativePath));
+}
+const snapshotManifest = readJson(path.join(snapshot, "SNAPSHOT.json"));
+assert(snapshotManifest.source_commit === "4daa91791995facc8a329270ec3be495f3f05bfe",
+  "Contract snapshot source commit changed");
+for (const item of snapshotManifest.files) {
+  const filePath = path.join(snapshot, item.path);
+  const bytes = fs.readFileSync(filePath);
+  const gitBlobSha = crypto.createHash("sha1")
+    .update("blob " + bytes.length + String.fromCharCode(0))
+    .update(bytes)
+    .digest("hex");
+  assert(gitBlobSha === item.source_blob_sha, "Pinned contract snapshot file changed: " + item.path);
 }
 function loadFixture(name) {
   return readJson(path.join(snapshot, "contracts/fixtures", name));
