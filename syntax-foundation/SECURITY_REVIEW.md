@@ -108,3 +108,12 @@ The request path snapshots and deeply freezes broker parameters before dispatch.
 ## Atomic lifecycle start admission
 
 Initial capability grants are now staged and fully validated before any grant is committed to session state. A malformed or unsupported grant later in the start array cannot leave earlier grants partially installed or poison a subsequent valid start attempt. Regression coverage verifies that a rejected start leaves the session awaiting start with an empty grant set, and that a subsequent valid start succeeds.
+
+
+## Diagnostics probe trust boundary
+
+Platform diagnostics now snapshot capability-grant lists, host health summaries and storage estimates through bounded descriptor-based copying before reading fields. Probe snapshots reject getters/accessors, symbols, hidden properties, sparse or extended arrays, custom prototypes, cycles, repeated references, non-finite numbers, excessive traversal and oversized serialized data. Capability grants are limited to 16 exact `{id, version}` records; health and storage records reject unexpected fields. Invalid capability data is reported as unverified rather than treated as a grant; invalid health data produces a warning and invalid storage estimates remain unavailable. This protects the diagnostics reporting layer from malformed injected probes; it does not replace host-session authentication or broker-side validation.
+
+## Lifecycle event freshness limitation
+
+The current draft v1 lifecycle event shape has no host-issued monotonic event sequence, event identifier, session epoch or authenticated session-context field. The adapter can reject invalid state transitions and duplicate starts, and request responses are correlated to locally generated request IDs, but it cannot independently distinguish a replayed/stale permission or host-state event from a fresh event. Do not infer event freshness from arrival order alone. A future host-coordinated protocol revision must define authenticated session binding plus monotonic event sequencing/epoch semantics before stale-event rejection can be claimed. No incompatible wire-field requirement has been added to this draft in Device 2.
