@@ -62,14 +62,18 @@ function denseArray(value, maximum, code) {
   if (!Array.isArray(value)) fail(code, "Package evidence contains an invalid list.");
   try {
     const keys = Reflect.ownKeys(value);
+    const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+    const length = lengthDescriptor && lengthDescriptor.value;
     if (Object.getPrototypeOf(value) !== Array.prototype ||
-        value.length > maximum || keys.length !== value.length + 1 ||
+        !lengthDescriptor || !Object.hasOwn(lengthDescriptor, "value") ||
+        !Number.isSafeInteger(length) || length < 0 || length > maximum ||
+        keys.length !== length + 1 ||
         keys.some(key => typeof key === "symbol" ||
           (key !== "length" && !/^(0|[1-9][0-9]*)$/.test(key)))) {
       fail(code, "Package evidence list is sparse, extended or over its limit.");
     }
     const result = [];
-    for (let index = 0; index < value.length; index += 1) {
+    for (let index = 0; index < length; index += 1) {
       const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
       if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
         fail(code, "Package evidence list must contain data values only.");
@@ -255,10 +259,15 @@ function createPackageAdmissionPreflight(input) {
     }
     const declared = manifest.inventory.get(payload.path);
     if (!declared) fail("PAYLOAD_INVENTORY_MISMATCH", "Payload contains a path absent from the manifest.");
-    if (payload.bytes.length > MAX_FILE_BYTES) {
+    let content;
+    try {
+      content = Buffer.from(payload.bytes);
+    } catch (_) {
+      fail("PAYLOAD_INVENTORY_INVALID", "Payload bytes could not be copied safely.");
+    }
+    if (content.length > MAX_FILE_BYTES) {
       fail("PACKAGE_SIZE_LIMIT", "Payload file exceeds the per-file preflight size limit.");
     }
-    const content = Buffer.from(payload.bytes);
     const digest = crypto.createHash("sha256").update(content).digest("hex");
     if (content.length !== declared.size || digest !== declared.sha256) {
       fail("PAYLOAD_DIGEST_MISMATCH", "Payload file size or SHA-256 does not match the manifest.");

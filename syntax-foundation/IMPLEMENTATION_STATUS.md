@@ -230,3 +230,10 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Local preflight bounds: 200 files, 5 MiB per file, 16 MiB total expanded bytes. Host-enforced compressed-size/ratio and independent limits remain mandatory.
 - This closes only source-level decoded-evidence validation. PMS 0.5 remains incomplete pending an audited archive parser, cryptographic trust provider and host-owned private staging/atomic rollback interface. PMS 0.6 remains blocked.
 - CI and GitHub read-back for this change are pending.
+
+
+## PMS 0.5 evidence snapshot hardening
+
+- The initial PMS 0.5 preflight commit passed GitHub Actions run [51977050399](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51977050399): **87/87 Node tests**, 0 failures; Ajv and independent Python Draft 2020-12 validation passed.
+- Follow-up hardening snapshots record values from own data descriptors and reads array lengths from own descriptors; ordinary Proxy get traps are not used to retrieve validated fields. Payload bytes are copied before their size is measured.
+- Added regressions for record and array Proxy get-trap avoidance, hostile reflection failures and a hostile Buffer length property. Follow-up CI pending.

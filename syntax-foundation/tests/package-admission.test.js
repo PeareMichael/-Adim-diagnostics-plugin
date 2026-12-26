@@ -208,3 +208,30 @@ test("PMS 0.5 rejects hostile Proxy reflection failures with stable typed errors
   assert.throws(() => createPackageAdmissionPreflight(evidence),
     error => error instanceof PackageAdmissionError && error.code === "MANIFEST_INVALID");
 });
+
+
+test("PMS 0.5 snapshots array elements without invoking Proxy get traps", () => {
+  const evidence = validEvidence();
+  let getTrapCalls = 0;
+  evidence.payloadFiles = new Proxy(evidence.payloadFiles, {
+    get(target, key, receiver) {
+      getTrapCalls += 1;
+      return Reflect.get(target, key, receiver);
+    }
+  });
+  const report = createPackageAdmissionPreflight(evidence);
+  assert.equal(report.status, "preflight-incomplete");
+  assert.equal(getTrapCalls, 0);
+});
+
+test("PMS 0.5 copies Buffer bytes before reading bounded content length", () => {
+  const evidence = validEvidence();
+  let lengthGetterCalls = 0;
+  Object.defineProperty(evidence.payloadFiles[0].bytes, "length", {
+    configurable: true,
+    get() { lengthGetterCalls += 1; throw new Error("hostile length getter"); }
+  });
+  const report = createPackageAdmissionPreflight(evidence);
+  assert.equal(report.status, "preflight-incomplete");
+  assert.equal(lengthGetterCalls, 0);
+});
