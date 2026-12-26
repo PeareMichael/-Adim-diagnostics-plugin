@@ -146,3 +146,12 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Initial lifecycle grants are staged in a temporary map and committed only after every grant has passed validation, preventing partial session-state mutation from a rejected start envelope.
 - Regression test confirms an invalid mixed grant list leaves the session awaiting start with no grants, then allows a subsequent valid start.
 - This closes a local state consistency defect; authenticated host identity, event freshness and host-side lifecycle enforcement remain external integration requirements.
+
+
+## Diagnostics probe hardening and lifecycle freshness audit — 26 December 2026
+
+- Capability grants, health summaries and storage estimates returned by injected diagnostics probes are copied through bounded descriptor-based snapshots before their fields are consumed.
+- Accessors, hostile Proxy reflection, malformed arrays, custom prototypes, cycles/repeated references, non-finite values and oversized data fail closed. Capability grants require exact `id`/`version` records and a maximum of 16 entries; health/storage probe records reject extra fields.
+- Added regressions for getter-backed capability, health and storage records and unexpected probe fields.
+- Lifecycle freshness remains a host-protocol blocker: v1 events contain no authenticated event/session epoch or monotonic event sequence, so replayed permission/host-state events cannot be reliably distinguished from fresh events. This is explicitly recorded rather than inventing an uncoordinated wire extension.
+- Device 2 remains a source-level diagnostics and broker prototype. Host-authenticated session binding, remote cancellation, runtime termination and real Android validation remain outstanding.
