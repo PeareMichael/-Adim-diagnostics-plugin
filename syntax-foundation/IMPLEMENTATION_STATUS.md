@@ -255,3 +255,12 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Added two safe-wrapper tests. Across the package preflight test file there are now 16 PMS 0.5 regression tests.
 - The docs-only follow-up CI run [51977449145](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51977449145) also passed on commit `847022f42e05aa9aef29b5b662fc4a7a1876f2fe` with **93/93 Node tests**, 0 failures, and both schema-validation paths passing.
 - The failed intermediate run [51977230176](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51977230176) was caused by a test using an own Buffer length getter; the subsequent typed-array intrinsic copy correction passed in run [51977329041](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51977329041) with **91/91 tests**. No failure remains on the current branch.
+
+
+## PMS 0.5 capability validation hardening and PMS 0.6 preliminary review
+
+- Capability ID/version values are now type-checked before constructing the lookup key, preventing attacker-controlled object-to-string coercion and Symbol conversion failures.
+- The first hardening attempt over-escaped the capability-ID pattern and was rejected by CI #164 (83/94 tests passed). The pattern was corrected using an explicit dot character class.
+- GitHub Actions run [51977748788](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51977748788) passed on commit `cd089672e1b50ee0dda5eb1bf31a3db2cf30573d`: **94/94 Node tests**, 0 failures; Ajv validation passed (5/5 schemas, 6/6 positive fixtures, 3/3 negative schema fixtures and 3/3 negative semantic fixtures); independent Python Draft 2020-12 validation passed.
+- Added a repository-only PMS 0.5 dependency audit and a PMS 0.6 preliminary readiness review. The decision is NOT READY: the pinned host contract snapshot is unaccepted, and archive parser, publisher trust and host staging/rollback dependencies are absent from the authorised Device 2 repository.
+- PMS 0.5 remains partial; PMS 0.6 is not accepted as complete. No separate host repository or EXTENZA files were changed.

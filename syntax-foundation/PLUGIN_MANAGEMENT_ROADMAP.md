@@ -15,7 +15,7 @@ This roadmap applies only to `syntax-foundation/`. It does not adopt EXTENZA's m
 | PMS 0.3 | Enable/disable/uninstall lifecycle state machine | Explicit transitions, idempotency rules, teardown ordering and failure tests | Implemented as administrative state only; CI run #154 passed |
 | PMS 0.4 | Permission review and grant-state model | Requested vs granted separation, version matching, revocation and least privilege tests | Implemented as read-only host snapshot review; CI run #155 passed |
 | PMS 0.5 | Controlled installation and error handling | Bounded manifest/payload preflight, deterministic error taxonomy and hostile-input tests; archive parser, trust and staging gates remain external | Partial: local evidence preflight implemented; archive/trust/staging blockers remain |
-| PMS 0.6 | Integration readiness review | Host contract mapping, dependency audit, threat review, traceable acceptance checklist and explicit blockers | Not ready: PMS 0.5 archive/trust/staging and host-baseline acceptance remain open |
+| PMS 0.6 | Integration readiness review | Host contract mapping, dependency audit, threat review, traceable acceptance checklist and explicit blockers | Preliminary review recorded: NOT READY; formal acceptance blocked by PMS 0.5 and unaccepted host contract |
 
 ## PMS 0.1 — foundation and data models
 
@@ -51,6 +51,10 @@ This model cannot grant or revoke host permissions. It accepts a snapshot as inp
 The function accepts already-decoded manifest/publisher objects and payload file buffers. It is not an archive parser and does not establish that these bytes came from a valid ZIP. It does not verify raw JSON duplicate keys, raw manifest or inventory digest binding, publisher signatures, publisher key trust/revocation, compressed archive size/ratio, archive links, extraction containment, private staging, rollback, user consent or runtime admission. No package is extracted, installed, enabled, executed or persisted. All admission reports have an empty action list.
 
 The local limits are 200 files, 5 MiB per file and 16 MiB aggregate expanded payload. Sixteen regression tests cover valid evidence, tampering, inventory/path collisions, capability and host API validation, publisher metadata, byte limits, hostile accessors/Proxies and safe error wrapping. They are conservative Device 2 preflight bounds, not a replacement for the host's independently enforced package limits.
+
+## PMS 0.5–0.6 dependency audit and readiness review
+
+See [PMS_05_DEPENDENCY_AUDIT.md](PMS_05_DEPENDENCY_AUDIT.md) for the repository evidence and [PMS_06_INTEGRATION_READINESS.md](PMS_06_INTEGRATION_READINESS.md) for the preliminary NOT READY assessment. The assessment is not host integration acceptance.
 
 ## PMS 0.5–0.6 dependency gate
 
