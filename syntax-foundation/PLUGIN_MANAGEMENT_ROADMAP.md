@@ -13,9 +13,9 @@ This roadmap applies only to `syntax-foundation/`. It does not adopt EXTENZA's m
 | PMS 0.1 | Descriptor model, strict validation, bounded in-memory catalogue | Valid/invalid descriptors, identity collision, immutable records, limits and hostile-property regression tests | Implemented; CI run #151 passed |
 | PMS 0.2 | Read-only management UI model | Stable list/detail view models; no assumed host UI API | Implemented; CI run #153 passed |
 | PMS 0.3 | Enable/disable/uninstall lifecycle state machine | Explicit transitions, idempotency rules, teardown ordering and failure tests | Implemented as administrative state only; CI run #154 passed |
-| PMS 0.4 | Permission review and grant-state model | Requested vs granted separation, version matching, revocation and least privilege tests | Implemented as read-only host snapshot review; CI pending |
-| PMS 0.5 | Controlled installation and error handling | Staged admission pipeline, bounded archive contract, rollback semantics and hostile-input tests; no signing or install execution without separate approval | Not started |
-| PMS 0.6 | Integration readiness review | Host contract mapping, dependency audit, threat review, traceable acceptance checklist and explicit blockers | Not started |
+| PMS 0.4 | Permission review and grant-state model | Requested vs granted separation, version matching, revocation and least privilege tests | Implemented as read-only host snapshot review; CI run #155 passed |
+| PMS 0.5 | Controlled installation and error handling | Staged admission pipeline, bounded archive contract, rollback semantics and hostile-input tests; no signing or install execution without separate approval | Blocked — verified archive-admission and host staging/rollback dependencies absent |
+| PMS 0.6 | Integration readiness review | Host contract mapping, dependency audit, threat review, traceable acceptance checklist and explicit blockers | Blocked behind PMS 0.5 and verified host contract |
 
 ## PMS 0.1 — foundation and data models
 
@@ -43,6 +43,12 @@ This is an administrative state model only. Every record explicitly reports `exe
 The read-only permission review compares a validated plugin's requested capability IDs/versions against a host-provided grant snapshot. Only an exact ID and version match is reported as granted. Missing grants, version mismatches and grants not requested by the plugin are reported separately; a later snapshot without a previously present grant reflects revocation.
 
 This model cannot grant or revoke host permissions. It accepts a snapshot as input, exposes no permission actions and never treats the plugin's requested declarations as authority. The actual SYNTAX host broker remains the sole authority for enforcing grants.
+
+## PMS 0.5–0.6 dependency gate
+
+PMS 0.5 is intentionally not implemented as a fake installer. Before controlled installation can be built safely, Device 2 needs a verified SYNTAX-owned package envelope and authenticated publisher/trust policy, a pinned and reviewed archive parser, explicit limits for entry count/expanded bytes/compression ratio/path traversal/symlinks/duplicate paths, and a verified host staging plus atomic rollback interface. None of those dependencies is established by the current source-only prototype. No archive is extracted, no package is installed and no signing is performed.
+
+PMS 0.6 depends on the 0.5 admission contract and a verified SYNTAX host API. It cannot be declared integration-ready while those dependencies are absent. The separate host repository remains out of scope for this Device 2 workstream.
 
 ## Cross-stage security invariants
 

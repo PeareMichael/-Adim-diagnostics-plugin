@@ -218,4 +218,5 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Exact ID/version matches alone count as granted. Missing grants, version mismatches and unrequested host grants are reported separately.
 - Revocation is reflected by a subsequent host snapshot omitting the grant; this module cannot grant or revoke host permissions.
 - Added three regression tests for exact-version matching, least-privilege/unrequested grant reporting, revocation-by-snapshot and hostile/malformed grant input.
-- CI and GitHub read-back for PMS 0.4 are pending.
+- GitHub Actions run [51976264994](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51976264994) passed on commit `91d25a8c938be8e063708daa069fe74c01765818`: **77/77 Node tests**, 0 failures; Ajv schema/fixture validation passed; independent Python Draft 2020-12 validation passed (5/5 schemas, 6/6 positive fixtures, 3/3 negative schema fixtures and 3/3 negative semantic fixtures).
+- PMS 0.5 is blocked pending a verified SYNTAX package trust/envelope, audited bounded archive parser and host staging/rollback API. PMS 0.6 is blocked behind those dependencies and a verified host contract. No installation or signing is simulated.
