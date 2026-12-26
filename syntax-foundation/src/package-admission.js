@@ -330,11 +330,37 @@ function createPackageAdmissionPreflight(input) {
   });
 }
 
+
+// Safe caller-facing result wrapper: never leaks stack traces or untrusted input values.
+function inspectPackageAdmission(input) {
+  try {
+    const report = createPackageAdmissionPreflight(input);
+    return Object.freeze({
+      status: "preflight-incomplete",
+      report,
+      error: null,
+      actions: Object.freeze([])
+    });
+  } catch (error) {
+    const known = error instanceof PackageAdmissionError;
+    return Object.freeze({
+      status: "rejected",
+      report: null,
+      error: Object.freeze({
+        code: known ? error.code : "ADMISSION_INTERNAL_ERROR",
+        message: known ? error.message : "Package evidence could not be inspected safely."
+      }),
+      actions: Object.freeze([])
+    });
+  }
+}
+
 module.exports = {
   PACKAGE_PREFLIGHT_SCHEMA,
   MAX_PACKAGE_FILES,
   MAX_FILE_BYTES,
   MAX_TOTAL_BYTES,
   PackageAdmissionError,
-  createPackageAdmissionPreflight
+  createPackageAdmissionPreflight,
+  inspectPackageAdmission
 };

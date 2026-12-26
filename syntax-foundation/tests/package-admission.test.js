@@ -235,3 +235,30 @@ test("PMS 0.5 copies Buffer bytes using typed-array intrinsics without invoking 
   assert.equal(report.status, "preflight-incomplete");
   assert.equal(lengthGetterCalls, 0);
 });
+
+
+test("PMS 0.5 caller-facing wrapper distinguishes incomplete preflight from rejection", () => {
+  const { inspectPackageAdmission } = require("../src/package-admission");
+  const valid = inspectPackageAdmission(validEvidence());
+  assert.equal(valid.status, "preflight-incomplete");
+  assert.equal(valid.report.status, "preflight-incomplete");
+  assert.equal(valid.error, null);
+  assert.deepEqual(valid.actions, []);
+  const invalid = inspectPackageAdmission({});
+  assert.equal(invalid.status, "rejected");
+  assert.equal(invalid.report, null);
+  assert.equal(invalid.error.code, "ADMISSION_INPUT_INVALID");
+  assert.equal("stack" in invalid.error, false);
+  assert.deepEqual(invalid.actions, []);
+});
+
+test("PMS 0.5 caller-facing wrapper contains unexpected hostile inspection errors", () => {
+  const { inspectPackageAdmission } = require("../src/package-admission");
+  const revoked = Proxy.revocable({}, {});
+  revoked.revoke();
+  const result = inspectPackageAdmission(revoked.proxy);
+  assert.equal(result.status, "rejected");
+  assert.equal(result.error.code, "ADMISSION_INTERNAL_ERROR");
+  assert.equal(result.error.message, "Package evidence could not be inspected safely.");
+  assert.equal("stack" in result.error, false);
+});
