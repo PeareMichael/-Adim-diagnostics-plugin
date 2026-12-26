@@ -18,19 +18,38 @@ function isUtcDateTime(value){
 }
 function exact(x,keys){return obj(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));}
 function err(message,code="INVALID_MESSAGE"){const e=new Error(message);e.code=code;return e;}
+function isBoundedJsonValue(value, maxBytes = 16384) {
+ const pending=[value],seen=new WeakSet();
+ while(pending.length){
+  const item=pending.pop();
+  if(item===null||typeof item==="string"||typeof item==="boolean")continue;
+  if(typeof item==="number"){if(!Number.isFinite(item))return false;continue;}
+  if(typeof item!=="object")return false;
+  if(seen.has(item))return false;
+  seen.add(item);
+  if(Array.isArray(item)){
+   for(let i=0;i<item.length;i++){if(!Object.hasOwn(item,i))return false;pending.push(item[i]);}
+  }else{
+   const prototype=Object.getPrototypeOf(item);
+   if(prototype!==Object.prototype&&prototype!==null)return false;
+   for(const key of Object.keys(item))pending.push(item[key]);
+  }
+ }
+ try{const encoded=JSON.stringify(value);return typeof encoded==="string"&&new TextEncoder().encode(encoded).length<=maxBytes;}catch(_){return false;}
+}
 function validateParams(m,p){
  if(!obj(p))throw err("Params must be an object.");
  if(m==="ui.panel.present"){if(!exact(p,["title","body","severity","actions"])||typeof p.title!=="string"||p.title.length<1||p.title.length>80||typeof p.body!=="string"||p.body.length>8192||!["info","success","warning","error"].includes(p.severity)||!Array.isArray(p.actions)||p.actions.length!==0)throw err("Invalid panel params.");return;}
  if(m==="health.summary.read"){if(Object.keys(p).length!==0)throw err("Health summary requires empty params.");return;}
  if(m==="storage.get"||m==="storage.delete"){if(!exact(p,["key"])||typeof p.key!=="string"||!/^[a-z0-9][a-z0-9._-]{0,127}$/.test(p.key))throw err("Invalid storage key.");return;}
- if(m==="storage.put"){if(!exact(p,["key","value"])||typeof p.key!=="string"||!/^[a-z0-9][a-z0-9._-]{0,127}$/.test(p.key))throw err("Invalid storage params.");let s;try{s=JSON.stringify(p.value);}catch(_){throw err("Storage value is not JSON serializable.");}if(s===undefined||new TextEncoder().encode(s).length>16384)throw err("Storage value exceeds v1 limit.");return;}
+ if(m==="storage.put"){if(!exact(p,["key","value"])||typeof p.key!=="string"||!/^[a-z0-9][a-z0-9._-]{0,127}$/.test(p.key)||!isBoundedJsonValue(p.value))throw err("Invalid storage params or value exceeds v1 JSON limit.");return;}
  throw err("Unknown method.");
 }
 function validateResult(m,r){
  if(!obj(r))throw err("Host result must be an object.");
  if(m==="ui.panel.present"){if(!exact(r,["panelId","presentation"])||r.presentation!=="accepted"||typeof r.panelId!=="string"||r.panelId.length<1||r.panelId.length>64||!SAFE.test(r.panelId))throw err("Invalid panel response.");}
  else if(m==="health.summary.read"){if(!exact(r,["schemaVersion","checkedAt","overallStatus","subsystems"])||r.schemaVersion!==1||!isUtcDateTime(r.checkedAt)||!HEALTH.has(r.overallStatus)||!Array.isArray(r.subsystems)||r.subsystems.length<1||r.subsystems.length>5)throw err("Invalid health summary.");const seen=new Set();for(const s of r.subsystems){if(!exact(s,["id","status"])||!SUBSYSTEMS.has(s.id)||!HEALTH.has(s.status)||seen.has(s.id))throw err("Invalid health subsystem.");seen.add(s.id);}}
- else if(m==="storage.get"){if(r.found===false){if(!exact(r,["found"]))throw err("Invalid storage result.");}else if(r.found===true){if(!exact(r,["found","value"]))throw err("Invalid storage result.");}else throw err("Invalid storage result.");}
+ else if(m==="storage.get"){if(r.found===false){if(!exact(r,["found"]))throw err("Invalid storage result.");}else if(r.found===true){if(!exact(r,["found","value"])||!isBoundedJsonValue(r.value))throw err("Invalid or oversized storage result.");}else throw err("Invalid storage result.");}
  else if(m==="storage.put"&&(!exact(r,["stored"])||r.stored!==true))throw err("Invalid storage result.");
  else if(m==="storage.delete"&&(!exact(r,["deleted"])||typeof r.deleted!=="boolean"))throw err("Invalid storage result.");
 }
