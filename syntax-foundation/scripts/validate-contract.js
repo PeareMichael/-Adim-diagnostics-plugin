@@ -44,10 +44,13 @@ function assert(condition, message) {
 }
 function semverTuple(value) {
   if (typeof value !== "string" || !/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(value)) return null;
-  return value.split(".").map(Number);
+  return value.split(".").map(BigInt);
 }
 function compareSemver(a, b) {
-  for (let i = 0; i < 3; i += 1) if (a[i] !== b[i]) return a[i] - b[i];
+  for (let i = 0; i < 3; i += 1) {
+    if (a[i] < b[i]) return -1;
+    if (a[i] > b[i]) return 1;
+  }
   return 0;
 }
 function semanticManifestErrors(manifest, catalogue) {
@@ -137,6 +140,15 @@ for (const [fixtureName, expectedError] of semanticCases) {
 const validSemanticManifest = loadFixture("manifest.valid-minimal.json");
 assert(semanticManifestErrors(validSemanticManifest, catalogue).length === 0,
   "Valid manifest must pass all semantic checks");
+const largeVersionRange = JSON.parse(JSON.stringify(validSemanticManifest));
+largeVersionRange.hostApi.minimum = "9007199254740992.0.0";
+largeVersionRange.hostApi.maximumExclusive = "9007199254740993.0.0";
+assert(semanticManifestErrors(largeVersionRange, catalogue).length === 0,
+  "Large semver components must be compared without numeric precision loss");
+const malformedVersionRange = JSON.parse(JSON.stringify(validSemanticManifest));
+malformedVersionRange.hostApi.minimum = "01.0.0";
+assert(semanticManifestErrors(malformedVersionRange, catalogue).includes("invalid-host-api-range"),
+  "Malformed semantic versions must be rejected");
 
 const sampleReport = {
   schema: "syntax.diagnostics-result/0.1.0-draft",
