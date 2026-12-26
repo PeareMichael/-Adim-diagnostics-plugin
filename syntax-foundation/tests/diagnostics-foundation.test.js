@@ -378,3 +378,13 @@ test("host session accepts valid leap-day and fractional UTC timestamps", async 
   const result = await session.request("health.summary.read", {});
   assert.equal(result.checkedAt, "2024-02-29T23:59:59.123456Z");
 });
+
+test("independent sample plugin reuses the shared core without Admin Diagnostics",async()=>{
+ const {createSamplePluginDiagnostics}=require("../examples/independent-sample-plugin");
+ const runner=createSamplePluginDiagnostics({configuration:{enabled:true},featureProbe:async()=>true});
+ const report=await runner.run();
+ assert.deepEqual(report.results.map(item=>item.id),["sample.configuration","sample.feature-ready"]);
+ assert.deepEqual(report.results.map(item=>item.status),["pass","pass"]);
+ assert.equal(report.overallStatus,"pass");
+ assert.equal(runner.checkIds.some(id=>id.startsWith("admin.")),false);
+});
