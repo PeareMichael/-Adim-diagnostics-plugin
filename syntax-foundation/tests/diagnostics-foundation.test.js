@@ -592,3 +592,17 @@ test("broker request parameter snapshots are deeply immutable", async () => {
   session.handleEvent(startEvent(["storage.private"]));
   await session.request("storage.put", { key: "immutable", value: { items: [1, 2] } });
 });
+
+
+test("rejected lifecycle start does not partially mutate capability grants", () => {
+  const session = createHostSession({ transport: async () => null });
+  assert.throws(
+    () => session.handleEvent(startEvent(["health.summary.read", "camera"])),
+    /Invalid or duplicate grant/
+  );
+  assert.deepEqual(session.getGrantedCapabilities(), []);
+  assert.equal(session.state, "awaiting_start");
+  session.handleEvent(startEvent(["health.summary.read"]));
+  assert.equal(session.state, "active");
+  assert.deepEqual(session.getGrantedCapabilities(), [{ id: "health.summary.read", version: 1 }]);
+});
