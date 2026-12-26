@@ -53,6 +53,12 @@ The private-storage value validator now inspects own property descriptors withou
 
 Regression tests verify that rejected getters are never invoked and that symbol, hidden-property and extended-array payloads fail closed. This remains client-side defense in depth; the host must independently parse bounded JSON and enforce its own byte, depth, member and quota limits.
 
+## Broker record and array boundary hardening
+
+Lifecycle envelopes, capability grant records, host responses and health subsystem records are now required to be plain data records with enumerable own string-keyed data properties. Accessor-backed records, symbol keys, hidden properties, class instances and other non-plain prototypes are rejected before their values are read. Capability and health subsystem arrays must be dense ordinary arrays with own data descriptors at each index; sparse arrays and accessor-backed elements fail closed.
+
+Regression tests prove that getters attached to lifecycle envelope fields, nested start parameters, capability array elements, host result records and subsystem array elements are rejected without executing those getters. These checks protect the JavaScript adapter boundary; the host transport must still deliver authenticated, bounded, parsed protocol messages and enforce its own schema and lifecycle rules.
+
 ## Lifecycle/broker adapter review
 
 - Lifecycle messages require the exact `syntax.plugin/1` envelope and event-specific fields; repeated start, unknown events, unsupported capabilities and invalid versions fail closed.
