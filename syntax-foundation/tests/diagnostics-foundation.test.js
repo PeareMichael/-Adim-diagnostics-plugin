@@ -488,3 +488,26 @@ test("diagnostic result accessors and hostile records fail closed without invoki
   assert.equal(getterCalls, 0);
   assert.equal(report.results.every(result => result.details.length === 0), true);
 });
+
+
+test("diagnostics adapter removes session and caller abort listeners after each run", async () => {
+  const session = createHostSession({ transport: async () => { throw new Error("no broker call expected"); } });
+  session.handleEvent(startEvent([]));
+  const caller = new AbortController();
+  const counts = { sessionAdded: 0, sessionRemoved: 0, callerAdded: 0, callerRemoved: 0 };
+  const sessionSignal = session.signal;
+  const sessionAdd = sessionSignal.addEventListener.bind(sessionSignal);
+  const sessionRemove = sessionSignal.removeEventListener.bind(sessionSignal);
+  const callerAdd = caller.signal.addEventListener.bind(caller.signal);
+  const callerRemove = caller.signal.removeEventListener.bind(caller.signal);
+  sessionSignal.addEventListener = (...args) => { counts.sessionAdded++; return sessionAdd(...args); };
+  sessionSignal.removeEventListener = (...args) => { counts.sessionRemoved++; return sessionRemove(...args); };
+  caller.signal.addEventListener = (...args) => { counts.callerAdded++; return callerAdd(...args); };
+  caller.signal.removeEventListener = (...args) => { counts.callerRemoved++; return callerRemove(...args); };
+  const adapter = createDiagnosticsHostAdapter({ session });
+  await adapter.run({ signal: caller.signal });
+  assert.equal(counts.sessionAdded, 1);
+  assert.equal(counts.sessionRemoved, 1);
+  assert.equal(counts.callerAdded, 1);
+  assert.equal(counts.callerRemoved, 1);
+});
