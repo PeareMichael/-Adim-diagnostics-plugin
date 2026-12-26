@@ -316,7 +316,7 @@ function createPlatformChecks(probes = {}) {
         const summary = snapshotProbeData(await probes.getHealthSummary({ signal }), 64, 4096);
         const allowedIds = new Set(["browser", "update", "plugin_runtime", "plugin_storage", "network"]);
         const allowedStatuses = new Set(["ok", "degraded", "unavailable", "unknown"]);
-        if (!summary || summary.schemaVersion !== 1 || !allowedStatuses.has(summary.overallStatus)
+        if (!summary || Array.isArray(summary) || Object.keys(summary).length !== 4 || !Object.hasOwn(summary, "checkedAt") || summary.schemaVersion !== 1 || !allowedStatuses.has(summary.overallStatus)
           || !Array.isArray(summary.subsystems) || summary.subsystems.length < 1 || summary.subsystems.length > 5) {
           return { status: "warn", summary: "Host health summary has an invalid shape." };
         }
@@ -351,7 +351,7 @@ function createPlatformChecks(probes = {}) {
         if (granted === null) return { status: "warn", summary: "Host returned an invalid capability grant list." };
         if (!granted) return { status: "skip", summary: "Private plugin storage capability is not granted." };
         const estimate = snapshotProbeData(await probes.getStorageEstimate({ signal }), 8, 512);
-        if (!estimate || !Number.isFinite(estimate.usageBytes) || !Number.isFinite(estimate.quotaBytes)
+        if (!estimate || Array.isArray(estimate) || Object.keys(estimate).length !== 2 || !Number.isFinite(estimate.usageBytes) || !Number.isFinite(estimate.quotaBytes)
           || estimate.usageBytes < 0 || estimate.quotaBytes <= 0 || estimate.usageBytes > estimate.quotaBytes) {
           return { status: "skip", summary: "Storage quota information is unavailable." };
         }
