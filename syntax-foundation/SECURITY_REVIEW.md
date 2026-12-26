@@ -121,3 +121,9 @@ The current draft v1 lifecycle event shape has no host-issued monotonic event se
 ## Broker concurrency and caller abort-signal cleanup
 
 Caller-provided cancellation inputs must expose the complete structural AbortSignal surface used by the broker (`aborted`, `addEventListener`, and `removeEventListener`) before a request is admitted. Cleanup of a caller-supplied listener is isolated so a broken external signal cannot replace a validated broker result or mask the request's original failure. Regression tests cover incomplete signal rejection before dispatch and cleanup failure containment. Concurrent broker requests remain independently tracked: revoking one capability aborts only requests requiring that capability, while unrelated authorised requests can complete. This is adapter-level concurrency evidence, not remote host cancellation proof.
+
+## Proposed lifecycle freshness v2 — isolated reference guard
+
+The backward-compatible host-coordinated proposal is recorded in [LIFECYCLE_FRESHNESS_PROPOSAL.md](LIFECYCLE_FRESHNESS_PROPOSAL.md). It preserves the exact v1 envelope and introduces a separately negotiated v2 authenticated session epoch, monotonic event sequence, unique event ID and epoch-bound broker request/response correlation. Sequence gaps force fail-closed resynchronization under a new authenticated epoch; v1 remains explicitly freshness-unverified.
+
+`src/lifecycle-freshness.js` implements only the deterministic local metadata gate. It is deliberately not connected to `createHostSession` and does not authenticate the channel, host, plugin or envelope. Its tests establish local rejection behaviour for stale epochs, duplicate IDs/sequences, gaps, malformed metadata and bounded replay memory—not host replay resistance. Host approval, authenticated channel binding, broker enforcement and Android integration remain mandatory.
