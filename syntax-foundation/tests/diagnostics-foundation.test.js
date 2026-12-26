@@ -660,3 +660,62 @@ test("platform diagnostics reject extra fields in health and storage probe recor
   const storageReport = await createDiagnosticsRunner({ checks: storageChecks }).run();
   assert.equal(storageReport.results.find(item => item.id === "storage.quota").status, "skip");
 });
+
+
+test("broker isolates concurrent requests when one capability is revoked", async () => {
+  const resolvers = new Map();
+  const session = createHostSession({
+    transport: request => new Promise(resolve => resolvers.set(request.method, () => resolve(hostResponse(
+      request,
+      request.method === "ui.panel.present"
+        ? { panelId: "panel-1", presentation: "accepted" }
+        : { schemaVersion: 1, checkedAt: "2026-12-26T15:00:00Z", overallStatus: "ok", subsystems: [{ id: "browser", status: "ok" }] }
+    ))))
+  });
+  session.handleEvent(startEvent(["ui.panel.present", "health.summary.read"]));
+  const panel = session.request("ui.panel.present", { title: "Ready", body: "Ready", severity: "info", actions: [] });
+  const health = session.request("health.summary.read", {});
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(resolvers.size, 2);
+  session.handleEvent({
+    protocol: "syntax.plugin/1", type: "event", event: "lifecycle.permission_changed",
+    params: { capabilityId: "health.summary.read", version: 1, granted: false }
+  });
+  await assert.rejects(health, error => error.code === "PERMISSION_DENIED");
+  resolvers.get("ui.panel.present")();
+  assert.deepEqual(await panel, { panelId: "panel-1", presentation: "accepted" });
+  assert.deepEqual(session.getGrantedCapabilities(), [{ id: "ui.panel.present", version: 1 }]);
+});
+
+test("broker rejects incomplete caller abort signal interfaces before dispatch", async () => {
+  let calls = 0;
+  const session = createHostSession({ transport: async request => {
+    calls++;
+    return hostResponse(request, { panelId: "panel-1", presentation: "accepted" });
+  } });
+  session.handleEvent(startEvent(["ui.panel.present"]));
+  await assert.rejects(
+    session.request("ui.panel.present", { title: "Ready", body: "Ready", severity: "info", actions: [] }, {
+      signal: { aborted: false, addEventListener() {} }
+    }),
+    error => error instanceof TypeError && /AbortSignal/.test(error.message)
+  );
+  assert.equal(calls, 0);
+});
+
+test("broker cleanup failure from a caller signal cannot mask a validated response", async () => {
+  const session = createHostSession({ transport: async request => hostResponse(
+    request, { panelId: "panel-1", presentation: "accepted" }
+  ) });
+  session.handleEvent(startEvent(["ui.panel.present"]));
+  const signal = {
+    aborted: false,
+    addEventListener() {},
+    removeEventListener() { throw new Error("synthetic cleanup failure"); }
+  };
+  const result = await session.request("ui.panel.present", {
+    title: "Ready", body: "Ready", severity: "info", actions: []
+  }, { signal });
+  assert.deepEqual(result, { panelId: "panel-1", presentation: "accepted" });
+});
