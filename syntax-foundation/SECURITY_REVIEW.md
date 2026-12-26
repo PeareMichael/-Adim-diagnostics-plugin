@@ -103,3 +103,8 @@ Proxy reflection traps may still execute while obtaining prototypes, keys and de
 ## Cancellation race and immutable dispatch regression coverage
 
 The request path snapshots and deeply freezes broker parameters before dispatch. Caller cancellation is raced against the transport promise, so a transport that ignores AbortSignal cannot make a late response succeed after cancellation; the late result is not returned to the caller. Regression tests exercise a deferred transport that resolves only after the caller has cancelled and assert that the session remains active while the request stays rejected. These tests do not prove that the remote host stopped executing the operation; only host-side cancellation and runtime termination can provide that guarantee.
+
+
+## Atomic lifecycle start admission
+
+Initial capability grants are now staged and fully validated before any grant is committed to session state. A malformed or unsupported grant later in the start array cannot leave earlier grants partially installed or poison a subsequent valid start attempt. Regression coverage verifies that a rejected start leaves the session awaiting start with an empty grant set, and that a subsequent valid start succeeds.
