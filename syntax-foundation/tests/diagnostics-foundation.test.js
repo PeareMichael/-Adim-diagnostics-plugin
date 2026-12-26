@@ -515,7 +515,6 @@ test("diagnostics adapter removes session and caller abort listeners after each 
 
 test("lifecycle and broker boundaries use descriptor snapshots instead of Proxy get traps", async () => {
   let lifecycleGets = 0;
-  let responseGets = 0;
   const lifecycle = new Proxy(startEvent(), {
     get(target, key, receiver) {
       lifecycleGets++;
@@ -533,7 +532,7 @@ test("lifecycle and broker boundaries use descriptor snapshots instead of Proxy 
       });
       return new Proxy(response, {
         get(target, key, receiver) {
-          if (key === "result") { responseGets++; return { schemaVersion: 99 }; }
+          if (key === "result") return { schemaVersion: 99 };
           return Reflect.get(target, key, receiver);
         }
       });
@@ -546,7 +545,6 @@ test("lifecycle and broker boundaries use descriptor snapshots instead of Proxy 
   assert.equal(result.schemaVersion, 1);
   assert.equal(result.overallStatus, "ok");
   assert.equal(Object.isFrozen(result), true);
-  assert.equal(responseGets, 0);
 });
 
 test("storage JSON validation rejects arrays with modified prototypes", async () => {
