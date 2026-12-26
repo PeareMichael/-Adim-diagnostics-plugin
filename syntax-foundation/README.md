@@ -30,7 +30,7 @@ npm test
 python scripts/validate_contract_independent.py
 ```
 
-The Node validator uses pinned Ajv Draft 2020-12 plus format validation. The independent Python validator uses pinned `jsonschema` Draft 2020-12 with `FormatChecker`. Tests cover schema meta-validation, positive/negative fixtures, semantic manifest cases, capability-to-method mapping and the diagnostics result schema.
+The Node validator uses pinned Ajv Draft 2020-12 plus format validation. The independent Python validator uses pinned `jsonschema` Draft 2020-12 with `FormatChecker` and independently repeats manifest semantic checks (duplicate capability IDs, known capability versions, strict host API version ranges and entry-file inventory), including positive and negative cases. The Node validator independently covers the same semantic manifest rules alongside schema meta-validation, positive/negative fixtures, capability-to-method mapping and the diagnostics result schema.
 
 Schema validation does not establish package trust, signature validity, ZIP safety, host runtime compatibility or permission enforcement.
 
