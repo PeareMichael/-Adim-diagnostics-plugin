@@ -29,21 +29,65 @@ function skippedResult(check, summary) {
 }
 
 function normalizeResult(check, value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return Object.freeze({ id: check.id, status: "fail", summary: "Check returned an invalid result.", details: Object.freeze([]) });
-  }
-  if (!STATUSES.includes(value.status)) {
-    return Object.freeze({ id: check.id, status: "fail", summary: "Check returned an unsupported status.", details: Object.freeze([]) });
-  }
-  const details = Array.isArray(value.details)
-    ? value.details.slice(0, MAX_DETAILS).map(item => boundedText(item, MAX_DETAIL_LENGTH, "")).filter(Boolean)
-    : [];
-  return Object.freeze({
-    id: check.id,
-    status: value.status,
-    summary: boundedText(value.summary, MAX_SUMMARY_LENGTH, "Check completed without a summary."),
-    details: Object.freeze(details)
+  const invalid = summary => Object.freeze({
+    id: check.id, status: "fail", summary, details: Object.freeze([])
   });
+  try {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      return invalid("Check returned an invalid result.");
+    }
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      return invalid("Check returned an invalid result.");
+    }
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key !== "string")) {
+      return invalid("Check returned an invalid result.");
+    }
+    const fields = Object.create(null);
+    for (const key of keys) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
+        return invalid("Check returned an invalid result.");
+      }
+      fields[key] = descriptor.value;
+    }
+    if (!STATUSES.includes(fields.status)) {
+      return invalid("Check returned an unsupported status.");
+    }
+    let details = [];
+    if (fields.details !== undefined) {
+      if (!Array.isArray(fields.details) || fields.details.length > MAX_DETAILS) {
+        return invalid("Check returned invalid details.");
+      }
+      if (Object.getPrototypeOf(fields.details) !== Array.prototype) {
+        return invalid("Check returned invalid details.");
+      }
+      const detailKeys = Reflect.ownKeys(fields.details);
+      if (detailKeys.length !== fields.details.length + 1
+        || detailKeys.some(key => typeof key === "symbol"
+          || (key !== "length" && !/^(0|[1-9][0-9]*)$/.test(key)))) {
+        return invalid("Check returned invalid details.");
+      }
+      for (let i = 0; i < fields.details.length; i++) {
+        const descriptor = Object.getOwnPropertyDescriptor(fields.details, String(i));
+        if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")
+          || typeof descriptor.value !== "string") {
+          return invalid("Check returned invalid details.");
+        }
+        const detail = boundedText(descriptor.value, MAX_DETAIL_LENGTH, "");
+        if (detail) details.push(detail);
+      }
+    }
+    return Object.freeze({
+      id: check.id,
+      status: fields.status,
+      summary: boundedText(fields.summary, MAX_SUMMARY_LENGTH, "Check completed without a summary."),
+      details: Object.freeze(details)
+    });
+  } catch (_) {
+    return invalid("Check returned an invalid result.");
+  }
 }
 
 function isAbortSignal(signal) {
