@@ -81,3 +81,8 @@ Regression coverage includes over-depth values, over-member values, throwing Pro
 ## Broker storage value boundary
 
 Private-storage `storage.put` values and successful `storage.get` response values are checked as JSON-compatible data and limited to 16 KiB of UTF-8 serialized JSON. Invalid values, non-finite numbers, sparse arrays, cycles/shared object references and non-plain objects fail closed. This client-side validation supplements, but does not replace, host-enforced storage quotas, schema validation and transport message-size limits. Regression tests cover both request and response paths.
+
+
+## Diagnostic result object boundary hardening
+
+Diagnostic check outputs are now inspected through own property descriptors before normalization. Accessor-backed fields, symbol keys, hidden properties, non-plain objects, sparse/extended detail arrays and hostile Proxy reflection failures are rejected as generic failed checks without reading accessor values. Detail arrays are bounded to the documented maximum and each accepted element must be a string. This prevents result normalization from invoking plugin-controlled getters or accepting non-data result containers. The runner still executes trusted registered check functions in-process; this is not a sandbox or a hard CPU/resource boundary.
