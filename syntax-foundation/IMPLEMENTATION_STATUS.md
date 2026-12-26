@@ -119,3 +119,12 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - The host adapter now detaches both session and caller abort listeners after each run, including failure and cancellation paths.
 - Regression coverage verifies listener cleanup and hostile result/detail records.
 - CI run [51971681148](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51971681148) passed the result-normalization hardening commit with **41/41 Node tests** and both independent schema-validation paths. GitHub Actions run [51971756799](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51971756799) passed on the listener-cleanup test commit: **43/43 Node tests**, 0 failures, Ajv positive fixtures 6/6, negative schema fixtures 3/3, negative semantic fixtures 3/3, and independent Python Draft 2020-12 validation 5/5 schemas with matching fixture outcomes. The later documentation-only commit is also queued for CI.
+
+
+## Broker data snapshot hardening — 26 December 2026
+
+- Lifecycle envelopes, request parameters and transport responses are copied from own data descriptors before protocol fields are read, closing Proxy get-trap spoofing of fields after shallow validation.
+- Snapshot traversal is bounded by depth, node and UTF-8 serialized-byte limits; it rejects accessors, hidden/symbol keys, sparse/extended arrays, custom prototypes, cycles, repeated references and non-finite numbers.
+- Broker request parameters and validated result snapshots are deeply frozen. Storage JSON values reject arrays with modified prototypes.
+- Regression coverage verifies lifecycle/response Proxy get traps are not invoked and custom-prototype arrays are rejected.
+- Host transport authentication, inert JSON parsing, runtime isolation and hard execution limits remain external acceptance requirements.
