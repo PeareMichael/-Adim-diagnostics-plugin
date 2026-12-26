@@ -86,7 +86,7 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Added `examples/independent-sample-plugin`, a second source-level sample that imports the reusable diagnostics runner and contributes only its own `sample.*` checks.
 - Added a regression test proving the sample executes through the shared result contract and does not depend on the Admin Diagnostics plugin.
 - Documented the runtime boundary: this is a Node/CommonJS reuse demonstration, not an installable SYNTAX plugin. Because the host draft has no verified shared-module loader, a real plugin must bundle the approved core into its own entry point and retain its own identity and permissions.
-- GitHub Actions run #90 passed on commit `bdab7f7c8ee408b023335fa3d8e7b1c18450135f`; 38 Node tests passed with 0 failures, and both independent Draft 2020-12 validation paths passed.
+- GitHub Actions run [51971348444](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51971348444) passed on commit `aac904c8886ca84e6c8a3711cb25947a73dceb17`; 41 Node tests passed with 0 failures, and both independent Draft 2020-12 validation paths passed (5/5 schemas, 6/6 positive fixtures, 3/3 negative schema fixtures, 3/3 negative semantic fixtures).
 
 ## Host runtime dependency discovery — 26 December 2026
 
