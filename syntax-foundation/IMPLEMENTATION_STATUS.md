@@ -139,3 +139,10 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - GitHub Actions run [51972565409](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51972565409) passed on commit `85dfc4207294a0b9c37b4f1eb45805cf21241aa5`: **47/47 Node tests**, 0 failures; Ajv schema/fixture validation passed; independent Python Draft 2020-12 validation passed (5/5 schemas, 6/6 positive fixtures, 3/3 negative schema fixtures and 3/3 negative semantic fixtures).
 - GitHub Actions run [51972708673](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51972708673) passed on the final source/test commit `d3e11efeda84b7c6b8ab4800f7e724173c73f295` with **47/47 Node tests**, 0 failures, and the same independent Ajv/Python schema and fixture results. The documentation-only follow-up is queued separately.
 - This remains source-level adapter validation. Proxy reflection traps can still execute during snapshot inspection; the host must deliver authenticated, bounded JSON parsed into inert data and enforce remote cancellation and hard runtime termination.
+
+
+## Atomic lifecycle admission follow-up — 26 December 2026
+
+- Initial lifecycle grants are staged in a temporary map and committed only after every grant has passed validation, preventing partial session-state mutation from a rejected start envelope.
+- Regression test confirms an invalid mixed grant list leaves the session awaiting start with no grants, then allows a subsequent valid start.
+- This closes a local state consistency defect; authenticated host identity, event freshness and host-side lifecycle enforcement remain external integration requirements.
