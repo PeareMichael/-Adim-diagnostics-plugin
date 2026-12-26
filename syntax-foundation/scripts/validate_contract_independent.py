@@ -44,6 +44,58 @@ schemas = {
 catalogue = load_json(SNAPSHOT / "contracts/plugin-capabilities.json")
 schemas["catalogue"].validate(catalogue)
 
+
+def semver_tuple(value):
+    import re
+    if not isinstance(value, str) or not re.fullmatch(r"(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)", value):
+        return None
+    return tuple(int(part) for part in value.split("."))
+
+
+def semantic_manifest_errors(manifest):
+    errors = []
+    capability_ids = [item["id"] for item in manifest["requestedCapabilities"]]
+    if len(set(capability_ids)) != len(capability_ids):
+        errors.append("duplicate-capability-id")
+
+    known = {(item["id"], item["version"]) for item in catalogue["capabilities"]}
+    for item in manifest["requestedCapabilities"]:
+        if (item["id"], item["version"]) not in known:
+            errors.append("unknown-capability-version")
+
+    minimum = semver_tuple(manifest["hostApi"]["minimum"])
+    maximum = semver_tuple(manifest["hostApi"]["maximumExclusive"])
+    if minimum is None or maximum is None or minimum >= maximum:
+        errors.append("invalid-host-api-range")
+
+    if not any(item["path"] == manifest["entry"] for item in manifest["files"]):
+        errors.append("entry-not-in-inventory")
+    return errors
+
+
+valid_manifest = load_json(SNAPSHOT / "contracts/fixtures/manifest.valid-minimal.json")
+if semantic_manifest_errors(valid_manifest):
+    raise AssertionError("Valid manifest failed independent semantic validation")
+
+semantic_cases = [
+    ("manifest.invalid-duplicate-capability-id.json", "duplicate-capability-id"),
+    ("manifest.invalid-api-range.json", "invalid-host-api-range"),
+    ("manifest.invalid-entry-not-in-inventory.json", "entry-not-in-inventory"),
+]
+for fixture_name, expected_error in semantic_cases:
+    fixture = load_json(SNAPSHOT / "contracts/fixtures" / fixture_name)
+    schemas["manifest"].validate(fixture)
+    errors = semantic_manifest_errors(fixture)
+    if expected_error not in errors:
+        raise AssertionError(f"Independent semantic check missed {expected_error}: {fixture_name}")
+
+unknown_capability = dict(valid_manifest)
+unknown_capability["requestedCapabilities"] = [
+    dict(valid_manifest["requestedCapabilities"][0], version=999)
+]
+if "unknown-capability-version" not in semantic_manifest_errors(unknown_capability):
+    raise AssertionError("Independent semantic check accepted an unknown capability version")
+
 positive = [
     ("manifest", "manifest.valid-minimal.json"),
     ("protocol", "protocol.request-panel.json"),
@@ -88,6 +140,7 @@ schemas["diagnostics"].validate(sample)
 print("Independent python-jsonschema Draft 2020-12 validation: 5/5 schemas passed")
 print(f"Positive fixtures: {len(positive)}/{len(positive)} passed")
 print(f"Negative schema fixtures: {len(negative)}/{len(negative)} rejected as expected")
-print(f"Semantic-layer fixtures: {len(semantic)}/{len(semantic)} passed structural validation for separate semantic checks")
+print(f"Negative semantic fixtures: {len(semantic_cases)}/{len(semantic_cases)} rejected at expected semantic rule")
+print("Positive semantic manifest and unknown-capability-version rejection: passed")
 print("Diagnostics result sample: passed")
 print("NOTE: schema validation only; no publisher trust, ZIP admission or host runtime is proven.")
