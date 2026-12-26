@@ -5,6 +5,8 @@
 **Contract:** `syntax.plugin-host 0.1.0-draft`  
 **Status:** Source-level prototype only. Not an installable or signed plugin.
 
+**Project boundary:** This is the SYNTAX Device 2 workstream, not the separate EXTENZA Admin Diagnostics sample in the repository root. See [PROJECT_IDENTITY.md](PROJECT_IDENTITY.md) for the authoritative directory and identity boundary.
+
 ## Foundation
 
 - Reusable check registry and sequential diagnostics runner.
