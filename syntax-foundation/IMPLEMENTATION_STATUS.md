@@ -166,3 +166,13 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Added regressions for incomplete abort signal rejection before transport dispatch and cleanup failure containment.
 - Session freshness remains unresolved without a host-authenticated session epoch/event sequence in a coordinated protocol revision.
 - GitHub Actions run [51973805886](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51973805886) passed on commit `d634e0bd3c0a73ce3c7cc91bc4a92d50eb8e5d84`: **53/53 Node tests**, 0 failures; Ajv and independent Python Draft 2020-12 validation passed (5/5 schemas, 6/6 positive fixtures, 3/3 negative schema fixtures and 3/3 negative semantic fixtures).
+
+
+## Lifecycle freshness proposal and isolated guard — 26 December 2026
+
+- Recovered branch baseline `2ef073fb778fb02ed59970171e5c0a253933912f`; CI run [51973873821](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51973873821) was successful on that exact head with 53/53 Node tests and independent schema/fixture validation passing.
+- Added [LIFECYCLE_FRESHNESS_PROPOSAL.md](LIFECYCLE_FRESHNESS_PROPOSAL.md): preserve exact v1, negotiate a separate v2, authenticate and bind the complete event envelope to a fresh host-issued session epoch, require monotonic per-epoch sequencing and unique event IDs, bind broker request/response correlation to the epoch, and fail closed on gaps until an authenticated resynchronization under a new epoch.
+- Added isolated `src/lifecycle-freshness.js`; it is not wired into v1 and does not authenticate input. It rejects wrong epochs, duplicate/stale sequence or event IDs, sequence gaps, malformed/accessor metadata and replay-window exhaustion.
+- Added seven focused regression tests for ordered acceptance, duplicate sequence/ID rejection, stale epoch rejection, fail-closed gap/resynchronization, accessor and extra-field rejection, bounded replay memory, and constructor limits.
+- Existing broker cancellation and concurrent capability-revocation behaviour remains unchanged. Host-side cancellation, hard termination, authenticated session binding and real Android integration remain external acceptance gates.
+- No changes were made to the separate SYNTAX host repository or EXTENZA assets.
