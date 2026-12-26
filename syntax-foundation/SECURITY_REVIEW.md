@@ -86,3 +86,8 @@ Private-storage `storage.put` values and successful `storage.get` response value
 ## Diagnostic result object boundary hardening
 
 Diagnostic check outputs are now inspected through own property descriptors before normalization. Accessor-backed fields, symbol keys, hidden properties, non-plain objects, sparse/extended detail arrays and hostile Proxy reflection failures are rejected as generic failed checks without reading accessor values. Detail arrays are bounded to the documented maximum and each accepted element must be a string. This prevents result normalization from invoking plugin-controlled getters or accepting non-data result containers. The runner still executes trusted registered check functions in-process; this is not a sandbox or a hard CPU/resource boundary.
+
+
+## Diagnostics cancellation listener lifecycle
+
+The host adapter now removes the session and caller abort listeners in a finally block after each diagnostics run. This prevents completed runs from retaining listener closures on long-lived session or caller signals. Cancellation remains cooperative: a check that ignores its AbortSignal can continue executing until the host enforces an external runtime deadline.
