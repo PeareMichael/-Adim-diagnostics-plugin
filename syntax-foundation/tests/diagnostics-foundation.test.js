@@ -311,6 +311,43 @@ const {createDiagnosticsHostAdapter}=require("../src/diagnostics-host-adapter");
 function startEvent(grants=["ui.panel.present","health.summary.read"]){return{protocol:"syntax.plugin/1",type:"event",event:"lifecycle.start",params:{hostApiVersion:"1.0.0",pluginVersion:"0.1.0",grantedCapabilities:grants.map(id=>({id,version:1})),sessionContext:"opaque-session-context-1234"}};}
 function hostResponse(request,result){return{protocol:"syntax.plugin/1",type:"response",id:request.id,ok:true,result};}
 
+test("broker rejects accessor-backed envelopes and capability arrays without invoking getters",()=>{
+ let getterCalls=0;
+ const session=createHostSession({transport:async()=>null});
+ const event=startEvent();
+ Object.defineProperty(event,"protocol",{enumerable:true,get(){getterCalls++;return "syntax.plugin/1";}});
+ assert.throws(()=>session.handleEvent(event),/Invalid lifecycle envelope/);
+ const nested=startEvent();
+ Object.defineProperty(nested.params,"hostApiVersion",{enumerable:true,get(){getterCalls++;return "1.0.0";}});
+ assert.throws(()=>session.handleEvent(nested),/Invalid lifecycle envelope/);
+ const grants=startEvent([]);
+ const grant={id:"health.summary.read",version:1};
+ Object.defineProperty(grants.params.grantedCapabilities,"0",{enumerable:true,configurable:true,get(){getterCalls++;return grant;}});
+ grants.params.grantedCapabilities.length=1;
+ assert.throws(()=>session.handleEvent(grants),/Invalid or repeated lifecycle.start/);
+ assert.equal(getterCalls,0);
+});
+
+test("broker rejects accessor-backed host response records and subsystem arrays",async()=>{
+ let getterCalls=0;
+ const health=createHostSession({transport:async request=>{
+  const result={schemaVersion:1,checkedAt:"2026-12-26T15:00:00Z",overallStatus:"ok",subsystems:[]};
+  Object.defineProperty(result,"overallStatus",{enumerable:true,get(){getterCalls++;return "ok";}});
+  return hostResponse(request,result);
+ }});
+ health.handleEvent(startEvent(["health.summary.read"]));
+ await assert.rejects(health.request("health.summary.read",{}),/Invalid or oversized|Invalid health summary/);
+ assert.equal(getterCalls,0);
+ const list=createHostSession({transport:async request=>{
+  const subsystems=[{id:"browser",status:"ok"}];
+  Object.defineProperty(subsystems,"0",{enumerable:true,configurable:true,get(){getterCalls++;return {id:"browser",status:"ok"};}});
+  return hostResponse(request,{schemaVersion:1,checkedAt:"2026-12-26T15:00:00Z",overallStatus:"ok",subsystems});
+ }});
+ list.handleEvent(startEvent(["health.summary.read"]));
+ await assert.rejects(list.request("health.summary.read",{}),/Invalid health summary/);
+ assert.equal(getterCalls,0);
+});
+
 test("host session requires start before requests and rejects duplicate starts",async()=>{const s=createHostSession({transport:async()=>{throw Error("must not send");}});await assert.rejects(s.request("health.summary.read",{}),e=>e.code==="SESSION_CLOSED");s.handleEvent(startEvent());assert.equal(s.state,"active");assert.equal(s.hostInfo.contractId,"syntax.plugin-host");assert.throws(()=>s.handleEvent(startEvent()),/Invalid or repeated/);});
 test("host session rejects unsupported grants and malformed lifecycle envelopes",()=>{const s=createHostSession({transport:async()=>null});assert.throws(()=>s.handleEvent(startEvent(["camera"])),/Invalid or duplicate grant/);assert.throws(()=>s.handleEvent({protocol:"syntax.plugin/2",type:"event",event:"lifecycle.start",params:{}}),/Invalid lifecycle/);});
 test("broker request envelopes use v1 protocol and correlated monotonic IDs",async()=>{const seen=[];const s=createHostSession({transport:async r=>{seen.push(r);return hostResponse(r,{schemaVersion:1,checkedAt:"2026-12-25T12:00:00Z",overallStatus:"ok",subsystems:[{id:"browser",status:"ok"}]});}});s.handleEvent(startEvent());assert.equal((await s.request("health.summary.read",{})).overallStatus,"ok");assert.equal(seen[0].protocol,"syntax.plugin/1");assert.equal(seen[0].id,"r-000001");await assert.rejects(s.request("health.summary.read",{url:"https://private.invalid"}),/empty params/);});
