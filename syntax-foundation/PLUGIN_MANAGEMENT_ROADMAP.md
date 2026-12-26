@@ -2,7 +2,7 @@
 
 **Workstream:** SYNTAX Device 2 only  
 **Contract status:** Draft, source-level prototype  
-**Current milestone:** PMS 0.5 — bounded package evidence preflight (partial; integration blocked)
+**Current milestone:** PMS 0.5 — bounded package evidence preflight and safe error reporting (partial; integration blocked)
 
 This roadmap applies only to `syntax-foundation/`. It does not adopt EXTENZA's manifest, package, publisher, permission, runtime or signing contracts. No host repository changes are implied.
 
@@ -46,7 +46,7 @@ This model cannot grant or revoke host permissions. It accepts a snapshot as inp
 
 ## PMS 0.5 — bounded package evidence preflight (partial)
 
-`src/package-admission.js` validates the pinned draft SYNTAX manifest and publisher-statement shapes, host API range, known capability declarations, canonical inventory paths, entry-point membership, exact payload inventory, per-file and aggregate expanded-byte ceilings, and SHA-256 digests of caller-supplied file bytes. It returns a deliberately non-authorising `preflight-incomplete` report with an explicit list of checks that remain unverified.
+`src/package-admission.js` validates the pinned draft SYNTAX manifest and publisher-statement shapes, host API range, known capability declarations, canonical inventory paths, entry-point membership, exact payload inventory, per-file and aggregate expanded-byte ceilings, and SHA-256 digests of caller-supplied file bytes. It returns a deliberately non-authorising `preflight-incomplete` report with an explicit list of checks that remain unverified. `inspectPackageAdmission` provides a safe caller-facing wrapper: typed validation failures become stable, bounded error records without stack traces or raw input values; unexpected inspection errors are reduced to a generic internal error.
 
 The function accepts already-decoded manifest/publisher objects and payload file buffers. It is not an archive parser and does not establish that these bytes came from a valid ZIP. It does not verify raw JSON duplicate keys, raw manifest or inventory digest binding, publisher signatures, publisher key trust/revocation, compressed archive size/ratio, archive links, extraction containment, private staging, rollback, user consent or runtime admission. No package is extracted, installed, enabled, executed or persisted. All admission reports have an empty action list.
 

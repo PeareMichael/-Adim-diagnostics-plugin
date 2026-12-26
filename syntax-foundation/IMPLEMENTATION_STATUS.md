@@ -237,3 +237,13 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - The initial PMS 0.5 preflight commit passed GitHub Actions run [51977050399](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51977050399): **87/87 Node tests**, 0 failures; Ajv and independent Python Draft 2020-12 validation passed.
 - Follow-up hardening snapshots record values from own data descriptors and reads array lengths from own descriptors; ordinary Proxy get traps are not used to retrieve validated fields. Payload bytes are copied before their size is measured.
 - Added regressions for record and array Proxy get-trap avoidance, hostile reflection failures and a hostile Buffer length property. Follow-up CI pending.
+
+
+## PMS 0.5 preflight and error handling — CI evidence
+
+- GitHub Actions run [51977050399](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51977050399) passed the initial preflight implementation: **87/87 Node tests**, 0 failures; Ajv and independent Python Draft 2020-12 validation passed.
+- A follow-up CI run exposed one test-design issue: Node's `Buffer.from(buffer)` consults an own `length` accessor on the supplied Buffer. The implementation now uses the intrinsic typed-array length getter and `Uint8Array.prototype.set` to copy bytes without reading attacker-overridden properties.
+- GitHub Actions run [51977329041](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51977329041) passed that correction: **91/91 Node tests**, 0 failures; Ajv and independent Python Draft 2020-12 validation passed.
+- Added `inspectPackageAdmission`: a safe caller-facing wrapper that distinguishes rejected evidence from incomplete preflight, returns stable error codes, and never exposes stack traces or untrusted input values.
+- Two additional regression tests cover the wrapper's success/rejection distinction and containment of unexpected hostile inspection errors. CI for the wrapper commit is pending.
+- PMS 0.5 remains partial. No ZIP parsing, raw JSON duplicate-key validation, manifest/payload digest binding, Ed25519 signature verification, publisher trust/revocation, extraction, staging, rollback, installation, persistence or execution is implemented.
