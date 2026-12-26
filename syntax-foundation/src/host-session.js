@@ -19,38 +19,45 @@ function isUtcDateTime(value){
 function exact(x,keys){return obj(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));}
 function err(message,code="INVALID_MESSAGE"){const e=new Error(message);e.code=code;return e;}
 function isBoundedJsonValue(value, maxBytes = 16384) {
- const seen=new WeakSet(),root={value:undefined},pending=[{source:value,parent:root,key:"value"}];
- if(typeof Object.prototype.toJSON!=="undefined"||typeof Array.prototype.toJSON!=="undefined")return false;
- while(pending.length){
-  const {source:item,parent,key}=pending.pop();
-  if(item===null||typeof item==="string"||typeof item==="boolean"){parent[key]=item;continue;}
-  if(typeof item==="number"){if(!Number.isFinite(item))return false;parent[key]=item;continue;}
-  if(typeof item!=="object")return false;
-  if(seen.has(item))return false;
-  seen.add(item);
-  if(Array.isArray(item)){
-   const keys=Reflect.ownKeys(item);
-   if(keys.length!==item.length+1||keys.some(k=>typeof k==="symbol"||(k!=="length"&&!/^(0|[1-9][0-9]*)$/.test(k))))return false;
-   const copy=new Array(item.length);parent[key]=copy;
-   for(let i=0;i<item.length;i++){
-    const descriptor=Object.getOwnPropertyDescriptor(item,String(i));
-    if(!descriptor||!descriptor.enumerable||!Object.hasOwn(descriptor,"value"))return false;
-    pending.push({source:descriptor.value,parent:copy,key:i});
-   }
-  }else{
-   const prototype=Object.getPrototypeOf(item);
-   if(prototype!==Object.prototype&&prototype!==null)return false;
-   const keys=Reflect.ownKeys(item);
-   if(keys.some(k=>typeof k==="symbol"))return false;
-   const copy=Object.create(null);parent[key]=copy;
-   for(const name of keys){
-    const descriptor=Object.getOwnPropertyDescriptor(item,name);
-    if(!descriptor||!descriptor.enumerable||!Object.hasOwn(descriptor,"value"))return false;
-    pending.push({source:descriptor.value,parent:copy,key:name});
+ const MAX_DEPTH=32,MAX_NODES=4096,encoder=new TextEncoder();
+ const seen=new WeakSet(),root={value:undefined},pending=[{item:value,parent:root,key:"value",depth:0}];
+ let nodes=0,budget=0;
+ function account(text){if(text.length>maxBytes)return false;budget+=encoder.encode(text).length;return budget<=maxBytes;}
+ try{
+  if(typeof Object.prototype.toJSON!=="undefined"||typeof Array.prototype.toJSON!=="undefined")return false;
+  while(pending.length){
+   const {item,parent,key,depth}=pending.pop();
+   if(++nodes>MAX_NODES||depth>MAX_DEPTH)return false;
+   if(item===null||typeof item==="boolean"){parent[key]=item;budget+=5;if(budget>maxBytes)return false;continue;}
+   if(typeof item==="string"){if(!account(item))return false;parent[key]=item;continue;}
+   if(typeof item==="number"){if(!Number.isFinite(item))return false;parent[key]=item;budget+=24;if(budget>maxBytes)return false;continue;}
+   if(typeof item!=="object"||seen.has(item))return false;
+   seen.add(item);
+   if(Array.isArray(item)){
+    const keys=Reflect.ownKeys(item);
+    if(item.length>MAX_NODES||keys.length!==item.length+1||keys.some(k=>typeof k==="symbol"||(k!=="length"&&!/^(0|[1-9][0-9]*)$/.test(k))))return false;
+    const copy=new Array(item.length);parent[key]=copy;budget+=2+item.length;if(budget>maxBytes)return false;
+    for(let i=0;i<item.length;i++){
+     const descriptor=Object.getOwnPropertyDescriptor(item,String(i));
+     if(!descriptor||!descriptor.enumerable||!Object.hasOwn(descriptor,"value"))return false;
+     pending.push({item:descriptor.value,parent:copy,key:i,depth:depth+1});
+    }
+   }else{
+    const prototype=Object.getPrototypeOf(item);
+    if(prototype!==Object.prototype&&prototype!==null)return false;
+    const keys=Reflect.ownKeys(item);
+    if(keys.length>MAX_NODES||keys.some(k=>typeof k==="symbol"))return false;
+    const copy=Object.create(null);parent[key]=copy;budget+=2+keys.length*2;if(budget>maxBytes)return false;
+    for(const name of keys){
+     const descriptor=Object.getOwnPropertyDescriptor(item,name);
+     if(!descriptor||!descriptor.enumerable||!Object.hasOwn(descriptor,"value")||!account(name))return false;
+     pending.push({item:descriptor.value,parent:copy,key:name,depth:depth+1});
+    }
    }
   }
- }
- try{const encoded=JSON.stringify(root.value);return typeof encoded==="string"&&new TextEncoder().encode(encoded).length<=maxBytes;}catch(_){return false;}
+  const encoded=JSON.stringify(root.value);
+  return typeof encoded==="string"&&encoder.encode(encoded).length<=maxBytes;
+ }catch(_){return false;}
 }
 function validateParams(m,p){
  if(!obj(p))throw err("Params must be an object.");
