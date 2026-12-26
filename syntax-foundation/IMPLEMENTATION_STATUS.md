@@ -63,4 +63,20 @@ CI must pass on this new commit before this stage is treated as validated. Andro
 - Rejects non-JSON values, non-finite numbers, sparse arrays, cyclic/repeated object graphs, and non-plain object instances before broker dispatch or after broker response.
 - Added regression coverage for valid JSON values, NaN/undefined request values, oversized responses and non-JSON response values.
 - This is a source-level protocol guard; host-side broker quotas and independent resource limits remain mandatory.
-- CI validation for this change is pending.
+- GitHub Actions run #80 passed on commit `55522ccca2150a08fbb84e7b7deb709fe08b5048`; 36 Node tests passed with 0 failures, and both independent Draft 2020-12 validation paths passed.
+
+## Latest verified CI — 26 December 2026
+
+GitHub Actions run [51970688010](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51970688010) completed successfully on commit `55522ccca2150a08fbb84e7b7deb709fe08b5048`.
+
+- Node unit tests: **36 passed, 0 failed, 0 skipped**.
+- Ajv Draft 2020-12 schema meta-validation: **5/5 passed**.
+- Capability catalogue and protocol method mapping: passed.
+- Positive schema fixtures: **6/6 passed**.
+- Negative schema fixtures: **3/3 rejected as expected**.
+- Negative semantic fixtures: **3/3 rejected at expected rules**.
+- Positive semantic manifest and unknown-capability-version rejection: passed.
+- Independent Python jsonschema Draft 2020-12 validation: **5/5 schemas passed**, with positive and negative fixtures passing.
+- Pinned contract snapshot validation: passed.
+
+The run validates source-level behaviour and contract fixtures only. It does not prove a live SYNTAX host broker, runtime isolation, package admission, publisher trust or Android device compatibility.
