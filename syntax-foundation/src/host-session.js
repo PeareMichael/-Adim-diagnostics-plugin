@@ -63,8 +63,8 @@ function snapshotData(value,maxBytes=16384){
   const prototype=Object.getPrototypeOf(item);
   if(prototype!==Object.prototype&&prototype!==null)throw new TypeError("Object prototype is not plain");
   const keys=Reflect.ownKeys(item);if(keys.length>4096||keys.some(key=>typeof key!=="string"))throw new TypeError("Object has invalid keys");
-  const out=Object.create(null);
-  for(const key of keys){const d=Object.getOwnPropertyDescriptor(item,key);if(!d||!d.enumerable||!Object.hasOwn(d,"value"))throw new TypeError("Object contains accessor or hidden value");out[key]=copy(d.value,depth+1);}
+  const out={};
+  for(const key of keys){const d=Object.getOwnPropertyDescriptor(item,key);if(!d||!d.enumerable||!Object.hasOwn(d,"value"))throw new TypeError("Object contains accessor or hidden value");Object.defineProperty(out,key,{value:copy(d.value,depth+1),enumerable:true,writable:true,configurable:true});}
   return out;
  }
  try{const result=copy(value,0),encoded=JSON.stringify(result);if(typeof encoded!=="string"||encoder.encode(encoded).length>maxBytes)return null;return result;}catch(_){return null;}
@@ -156,7 +156,7 @@ function createHostSession(options={}){
   return Object.freeze({accepted:true,state,hostState});
  }
  async function request(method,p,opts={}){
-  active();if(!Object.hasOwn(METHOD_CAP,method))throw err("Unknown method.");p=snapshotData(p,32768);validateParams(method,p);p=deepFreeze(p);
+  active();if(!Object.hasOwn(METHOD_CAP,method))throw err("Unknown method.");p=snapshotData(p,32768);if(!p)throw err(method==="storage.put"?"Invalid storage params or value exceeds v1 JSON limit.":"Params must be an object.");validateParams(method,p);p=deepFreeze(p);
   const capability=METHOD_CAP[method];if(!grants.has(capability))throw err("Capability not granted.","PERMISSION_DENIED");
   const timeout=opts.timeoutMs===undefined?defaultTimeout:opts.timeoutMs;if(!Number.isSafeInteger(timeout)||timeout<1||timeout>30000)throw new RangeError("Invalid timeout");
   const external=opts.signal;if(external!==undefined&&(!external||typeof external.addEventListener!=="function"))throw new TypeError("signal must be AbortSignal");if(external&&external.aborted)throw err("Request cancelled.","REQUEST_TIMEOUT");if(seq>=999999999)throw new RangeError("Request ID exhausted");
@@ -169,10 +169,10 @@ function createHostSession(options={}){
    const message=Object.freeze({protocol:PROTOCOL,type:"request",id,method,params:p});
    const rawResponse=await Promise.race([Promise.resolve().then(()=>transport(message,Object.freeze({signal:controller.signal,timeoutMs:timeout}))),aborted]);
    if(controller.signal.aborted)throw controller.signal.reason;
-   const response=snapshotData(rawResponse,32768);if(!obj(response)||response.protocol!==PROTOCOL||response.type!=="response"||response.id!==id)throw err("Response does not match outstanding request/session.");
+   const response=snapshotData(rawResponse,32768);if(!response)throw err("Host result must be an object.");if(!obj(response)||response.protocol!==PROTOCOL||response.type!=="response"||response.id!==id)throw err("Response does not match outstanding request/session.");
    if(response.ok===false){if(!exact(response,["protocol","type","id","ok","error"])||!exact(response.error,["code","message"])||!ERRORS.has(response.error.code)||typeof response.error.message!=="string"||response.error.message.length<1||response.error.message.length>240)throw err("Invalid host error response.");throw err("Host request failed: "+response.error.code,response.error.code);}
    if(!exact(response,["protocol","type","id","ok","result"])||response.ok!==true)throw err("Invalid success response.");
-   validateResult(method,response.result);active();if(!grants.has(capability))throw err("Grant revoked during request.","PERMISSION_DENIED");return response.result;
+   validateResult(method,response.result);active();if(!grants.has(capability))throw err("Grant revoked during request.","PERMISSION_DENIED");return deepFreeze(response.result);
   }finally{if(timer)clearTimeout(timer);if(external&&externalAbort)external.removeEventListener("abort",externalAbort);if(sessionAbortHandler)sessionAbort.signal.removeEventListener("abort",sessionAbortHandler);if(abortListener)controller.signal.removeEventListener("abort",abortListener);pending.delete(item);}
  }
  return Object.freeze({handleEvent,request,getGrantedCapabilities,get state(){return state;},get hostState(){return hostState;},get signal(){return sessionAbort.signal;},get sessionContext(){return sessionContext;},get hostInfo(){return hostApiVersion?Object.freeze({available:state==="active",contractId:"syntax.plugin-host",protocol:PROTOCOL,hostApiVersion,pluginVersion}):null;}});
