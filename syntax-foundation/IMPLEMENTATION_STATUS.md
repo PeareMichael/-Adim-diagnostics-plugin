@@ -220,3 +220,13 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Added three regression tests for exact-version matching, least-privilege/unrequested grant reporting, revocation-by-snapshot and hostile/malformed grant input.
 - GitHub Actions run [51976264994](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51976264994) passed on commit `91d25a8c938be8e063708daa069fe74c01765818`: **77/77 Node tests**, 0 failures; Ajv schema/fixture validation passed; independent Python Draft 2020-12 validation passed (5/5 schemas, 6/6 positive fixtures, 3/3 negative schema fixtures and 3/3 negative semantic fixtures).
 - PMS 0.5 is blocked pending a verified SYNTAX package trust/envelope, audited bounded archive parser and host staging/rollback API. PMS 0.6 is blocked behind those dependencies and a verified host contract. No installation or signing is simulated.
+
+
+## PMS 0.5 — bounded package evidence preflight (partial)
+
+- Added `src/package-admission.js` under `syntax-foundation/` only. It validates the pinned SYNTAX draft manifest and publisher-statement shapes, semantic host API range, known capability IDs/versions, canonical `plugin/` inventory paths, duplicate/case-collision rejection, entry-point membership, exact payload inventory, per-file/aggregate expanded-size limits, and SHA-256 of caller-supplied payload buffers.
+- Added stable typed failure codes and ten regression tests covering valid evidence, content tampering, inventory mismatch, path traversal, duplicate/case collisions, unknown capabilities, invalid API ranges, publisher identity mismatch, invalid UTC dates, resource limits, accessors, sparse arrays and malformed input.
+- A successful result is explicitly `preflight-incomplete`, has no actions, and lists all unverified requirements. It does not parse ZIP archives, verify raw JSON duplicate keys, bind publisher-statement digests, verify Ed25519 signatures, authenticate publisher keys, extract files, stage packages, roll back, install, persist or execute plugins.
+- Local preflight bounds: 200 files, 5 MiB per file, 16 MiB total expanded bytes. Host-enforced compressed-size/ratio and independent limits remain mandatory.
+- This closes only source-level decoded-evidence validation. PMS 0.5 remains incomplete pending an audited archive parser, cryptographic trust provider and host-owned private staging/atomic rollback interface. PMS 0.6 remains blocked.
+- CI and GitHub read-back for this change are pending.

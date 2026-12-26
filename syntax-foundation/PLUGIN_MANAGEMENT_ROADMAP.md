@@ -2,7 +2,7 @@
 
 **Workstream:** SYNTAX Device 2 only  
 **Contract status:** Draft, source-level prototype  
-**Current milestone:** PMS 0.4 — permission review and grant-state model
+**Current milestone:** PMS 0.5 — bounded package evidence preflight (partial; integration blocked)
 
 This roadmap applies only to `syntax-foundation/`. It does not adopt EXTENZA's manifest, package, publisher, permission, runtime or signing contracts. No host repository changes are implied.
 
@@ -14,8 +14,8 @@ This roadmap applies only to `syntax-foundation/`. It does not adopt EXTENZA's m
 | PMS 0.2 | Read-only management UI model | Stable list/detail view models; no assumed host UI API | Implemented; CI run #153 passed |
 | PMS 0.3 | Enable/disable/uninstall lifecycle state machine | Explicit transitions, idempotency rules, teardown ordering and failure tests | Implemented as administrative state only; CI run #154 passed |
 | PMS 0.4 | Permission review and grant-state model | Requested vs granted separation, version matching, revocation and least privilege tests | Implemented as read-only host snapshot review; CI run #155 passed |
-| PMS 0.5 | Controlled installation and error handling | Staged admission pipeline, bounded archive contract, rollback semantics and hostile-input tests; no signing or install execution without separate approval | Blocked — verified archive-admission and host staging/rollback dependencies absent |
-| PMS 0.6 | Integration readiness review | Host contract mapping, dependency audit, threat review, traceable acceptance checklist and explicit blockers | Blocked behind PMS 0.5 and verified host contract |
+| PMS 0.5 | Controlled installation and error handling | Bounded manifest/payload preflight, deterministic error taxonomy and hostile-input tests; archive parser, trust and staging gates remain external | Partial: local evidence preflight implemented; archive/trust/staging blockers remain |
+| PMS 0.6 | Integration readiness review | Host contract mapping, dependency audit, threat review, traceable acceptance checklist and explicit blockers | Not ready: PMS 0.5 archive/trust/staging and host-baseline acceptance remain open |
 
 ## PMS 0.1 — foundation and data models
 
@@ -44,9 +44,17 @@ The read-only permission review compares a validated plugin's requested capabili
 
 This model cannot grant or revoke host permissions. It accepts a snapshot as input, exposes no permission actions and never treats the plugin's requested declarations as authority. The actual SYNTAX host broker remains the sole authority for enforcing grants.
 
+## PMS 0.5 — bounded package evidence preflight (partial)
+
+`src/package-admission.js` validates the pinned draft SYNTAX manifest and publisher-statement shapes, host API range, known capability declarations, canonical inventory paths, entry-point membership, exact payload inventory, per-file and aggregate expanded-byte ceilings, and SHA-256 digests of caller-supplied file bytes. It returns a deliberately non-authorising `preflight-incomplete` report with an explicit list of checks that remain unverified.
+
+The function accepts already-decoded manifest/publisher objects and payload file buffers. It is not an archive parser and does not establish that these bytes came from a valid ZIP. It does not verify raw JSON duplicate keys, raw manifest or inventory digest binding, publisher signatures, publisher key trust/revocation, compressed archive size/ratio, archive links, extraction containment, private staging, rollback, user consent or runtime admission. No package is extracted, installed, enabled, executed or persisted. All admission reports have an empty action list.
+
+The local limits are 200 files, 5 MiB per file and 16 MiB aggregate expanded payload. They are conservative Device 2 preflight bounds, not a replacement for the host's independently enforced package limits.
+
 ## PMS 0.5–0.6 dependency gate
 
-PMS 0.5 is intentionally not implemented as a fake installer. Before controlled installation can be built safely, Device 2 needs a verified SYNTAX-owned package envelope and authenticated publisher/trust policy, a pinned and reviewed archive parser, explicit limits for entry count/expanded bytes/compression ratio/path traversal/symlinks/duplicate paths, and a verified host staging plus atomic rollback interface. None of those dependencies is established by the current source-only prototype. No archive is extracted, no package is installed and no signing is performed.
+PMS 0.5 is intentionally not implemented as a fake installer. Before controlled installation can be built safely, Device 2 needs a verified SYNTAX-owned package envelope and authenticated publisher/trust policy, a pinned and reviewed archive parser, explicit limits for entry count/expanded bytes/compression ratio/path traversal/symlinks/duplicate paths, and a verified host staging plus atomic rollback interface. The local evidence preflight now covers the checks above that can be verified from decoded inputs, but the parser, cryptographic trust and host staging dependencies remain unavailable in this repository's authorised scope. No archive is extracted, no package is installed and no signing is performed.
 
 PMS 0.6 depends on the 0.5 admission contract and a verified SYNTAX host API. It cannot be declared integration-ready while those dependencies are absent. The separate host repository remains out of scope for this Device 2 workstream.
 
