@@ -158,3 +158,10 @@ The run validates source-level behaviour and contract fixtures only. It does not
 
 
 - CI run [51973439275](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51973439275) passed on test commit `3fa1a74390dfc850f3360d53759eeb63b3b1e0be`: **50/50 Node tests**, 0 failures; Ajv validation and independent Python Draft 2020-12 validation passed (5/5 schemas, 6/6 positive fixtures, 3/3 negative schema fixtures and 3/3 negative semantic fixtures).
+
+## Broker concurrency and caller cancellation follow-up — 26 December 2026
+
+- Caller abort inputs are checked for the complete structural interface before dispatch; caller listener cleanup errors cannot mask validated responses or the original request failure.
+- Added concurrent-request coverage proving capability revocation cancels only matching requests while an unrelated authorised request completes.
+- Added regressions for incomplete abort signal rejection before transport dispatch and cleanup failure containment.
+- Session freshness remains unresolved without a host-authenticated session epoch/event sequence in a coordinated protocol revision.
