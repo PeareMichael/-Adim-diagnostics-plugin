@@ -134,6 +134,10 @@ for (const [fixtureName, expectedError] of semanticCases) {
     "Semantic fixture did not fail at expected rule: " + fixtureName);
 }
 
+const validSemanticManifest = loadFixture("manifest.valid-minimal.json");
+assert(semanticManifestErrors(validSemanticManifest, catalogue).length === 0,
+  "Valid manifest must pass all semantic checks");
+
 const sampleReport = {
   schema: "syntax.diagnostics-result/0.1.0-draft",
   checkedAt: "2026-12-25T00:00:00Z",
