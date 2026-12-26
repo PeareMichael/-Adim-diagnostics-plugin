@@ -210,11 +210,41 @@ function createDiagnosticsRunner(options = {}) {
   return Object.freeze({ run, checkIds: Object.freeze(Array.from(byId.keys())) });
 }
 
+function snapshotProbeData(value, maxNodes = 512, maxBytes = 16384) {
+  const seen = new WeakSet(); let nodes = 0;
+  function copy(item, depth) {
+    if (++nodes > maxNodes || depth > 16) throw new TypeError('Probe data exceeds limits');
+    if (item === null || typeof item === 'string' || typeof item === 'boolean') return item;
+    if (typeof item === 'number') { if (!Number.isFinite(item)) throw new TypeError('Invalid probe number'); return item; }
+    if (typeof item !== 'object' || seen.has(item)) throw new TypeError('Invalid probe data');
+    seen.add(item);
+    if (Array.isArray(item)) {
+      if (Object.getPrototypeOf(item) !== Array.prototype) throw new TypeError('Invalid probe array');
+      const keys = Reflect.ownKeys(item);
+      if (item.length > maxNodes || keys.length !== item.length + 1 || keys.some(key => typeof key === 'symbol' || (key !== 'length' && !/^(0|[1-9][0-9]*)$/.test(key)))) throw new TypeError('Invalid probe array');
+      const out = [];
+      for (let i = 0; i < item.length; i++) { const d = Object.getOwnPropertyDescriptor(item, String(i)); if (!d || !d.enumerable || !Object.hasOwn(d, 'value')) throw new TypeError('Invalid probe item'); out.push(copy(d.value, depth + 1)); }
+      return out;
+    }
+    const prototype = Object.getPrototypeOf(item);
+    if (prototype !== Object.prototype && prototype !== null) throw new TypeError('Invalid probe record');
+    const keys = Reflect.ownKeys(item);
+    if (keys.length > maxNodes || keys.some(key => typeof key !== 'string')) throw new TypeError('Invalid probe record');
+    const out = {};
+    for (const key of keys) { const d = Object.getOwnPropertyDescriptor(item, key); if (!d || !d.enumerable || !Object.hasOwn(d, 'value')) throw new TypeError('Invalid probe property'); Object.defineProperty(out, key, { value: copy(d.value, depth + 1), enumerable: true, writable: true, configurable: true }); }
+    return out;
+  }
+  try { const result = copy(value, 0); return Buffer.byteLength(JSON.stringify(result), 'utf8') <= maxBytes ? result : null; } catch (_) { return null; }
+}
 async function readCapabilityGrant(probes, capabilityId, signal) {
-  if (typeof probes.getGrantedCapabilities !== "function") return false;
-  const grants = await probes.getGrantedCapabilities({ signal });
-  if (!Array.isArray(grants)) return null;
-  return grants.some(item => item && item.id === capabilityId && item.version === 1);
+  if (typeof probes.getGrantedCapabilities !== 'function') return false;
+  const raw = await probes.getGrantedCapabilities({ signal });
+  const grants = snapshotProbeData(raw, 64, 4096);
+  if (!Array.isArray(grants) || grants.length > 16) return null;
+  for (const item of grants) {
+    if (!item || Array.isArray(item) || Object.keys(item).length !== 2 || !Object.hasOwn(item, 'id') || !Object.hasOwn(item, 'version') || typeof item.id !== 'string' || !Number.isSafeInteger(item.version)) return null;
+  }
+  return grants.some(item => item.id === capabilityId && item.version === 1);
 }
 
 function createPlatformChecks(probes = {}) {
@@ -283,7 +313,7 @@ function createPlatformChecks(probes = {}) {
         const granted = await readCapabilityGrant(probes, "health.summary.read", signal);
         if (granted === null) return { status: "warn", summary: "Host returned an invalid capability grant list." };
         if (!granted) return { status: "skip", summary: "Host health summary capability is not granted." };
-        const summary = await probes.getHealthSummary({ signal });
+        const summary = snapshotProbeData(await probes.getHealthSummary({ signal }), 64, 4096);
         const allowedIds = new Set(["browser", "update", "plugin_runtime", "plugin_storage", "network"]);
         const allowedStatuses = new Set(["ok", "degraded", "unavailable", "unknown"]);
         if (!summary || summary.schemaVersion !== 1 || !allowedStatuses.has(summary.overallStatus)
@@ -320,7 +350,7 @@ function createPlatformChecks(probes = {}) {
         const granted = await readCapabilityGrant(probes, "storage.private", signal);
         if (granted === null) return { status: "warn", summary: "Host returned an invalid capability grant list." };
         if (!granted) return { status: "skip", summary: "Private plugin storage capability is not granted." };
-        const estimate = await probes.getStorageEstimate({ signal });
+        const estimate = snapshotProbeData(await probes.getStorageEstimate({ signal }), 8, 512);
         if (!estimate || !Number.isFinite(estimate.usageBytes) || !Number.isFinite(estimate.quotaBytes)
           || estimate.usageBytes < 0 || estimate.quotaBytes <= 0 || estimate.usageBytes > estimate.quotaBytes) {
           return { status: "skip", summary: "Storage quota information is unavailable." };
