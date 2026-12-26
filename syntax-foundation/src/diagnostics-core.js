@@ -57,7 +57,7 @@ function normalizeResult(check, value) {
     }
     let details = [];
     if (fields.details !== undefined) {
-      if (!Array.isArray(fields.details) || fields.details.length > MAX_DETAILS) {
+      if (!Array.isArray(fields.details) || fields.details.length > 256) {
         return invalid("Check returned invalid details.");
       }
       if (Object.getPrototypeOf(fields.details) !== Array.prototype) {
@@ -69,7 +69,7 @@ function normalizeResult(check, value) {
           || (key !== "length" && !/^(0|[1-9][0-9]*)$/.test(key)))) {
         return invalid("Check returned invalid details.");
       }
-      for (let i = 0; i < fields.details.length; i++) {
+      for (let i = 0; i < Math.min(fields.details.length, MAX_DETAILS); i++) {
         const descriptor = Object.getOwnPropertyDescriptor(fields.details, String(i));
         if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")
           || typeof descriptor.value !== "string") {
