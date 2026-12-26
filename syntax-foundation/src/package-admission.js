@@ -183,12 +183,15 @@ function validateManifest(manifest) {
   const seenCapabilities = new Set();
   for (const rawCapability of requested) {
     const capability = exactRecord(rawCapability, ["id", "version", "reason"], "MANIFEST_INVALID");
-    const key = capability.id + "@" + capability.version;
     if (typeof capability.id !== "string" || capability.id.length > 96 ||
-        !/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9-]*)+$/.test(capability.id) ||
-        !Number.isSafeInteger(capability.version) || capability.version < 1 ||
+        !/^[a-z][a-z0-9]*(?:\\.[a-z0-9-]*)+$/.test(capability.id) ||
+        typeof capability.version !== "number" || !Number.isSafeInteger(capability.version) || capability.version < 1 ||
         typeof capability.reason !== "string" || capability.reason.length < 1 || capability.reason.length > 160 ||
-        seenCapabilities.has(capability.id) || !CAPABILITIES.has(key)) {
+        seenCapabilities.has(capability.id)) {
+      fail("CAPABILITY_DECLARATION_INVALID", "Package requests an invalid, duplicate or unknown capability.");
+    }
+    const key = capability.id + "@" + capability.version;
+    if (!CAPABILITIES.has(key)) {
       fail("CAPABILITY_DECLARATION_INVALID", "Package requests an invalid, duplicate or unknown capability.");
     }
     seenCapabilities.add(capability.id);

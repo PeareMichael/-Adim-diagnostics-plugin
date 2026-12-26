@@ -262,3 +262,20 @@ test("PMS 0.5 caller-facing wrapper contains unexpected hostile inspection error
   assert.equal(result.error.message, "Package evidence could not be inspected safely.");
   assert.equal("stack" in result.error, false);
 });
+
+
+test("PMS 0.5 rejects object and Symbol capability fields before coercion", () => {
+  let invoked = 0;
+  const objectId = validEvidence();
+  objectId.manifest.requestedCapabilities[0].id = {
+    toString() { invoked += 1; return "ui.panel.present"; }
+  };
+  assert.throws(() => createPackageAdmissionPreflight(objectId),
+    error => error instanceof PackageAdmissionError && error.code === "CAPABILITY_DECLARATION_INVALID");
+  assert.equal(invoked, 0);
+
+  const symbolVersion = validEvidence();
+  symbolVersion.manifest.requestedCapabilities[0].version = Symbol("version");
+  assert.throws(() => createPackageAdmissionPreflight(symbolVersion),
+    error => error instanceof PackageAdmissionError && error.code === "CAPABILITY_DECLARATION_INVALID");
+});
