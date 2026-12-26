@@ -15,6 +15,28 @@ const CAPABILITIES = new Set([
   "health.summary.read@1"
 ]);
 
+const TYPED_ARRAY_PROTOTYPE = Object.getPrototypeOf(Uint8Array.prototype);
+const TYPED_ARRAY_LENGTH_GETTER = Object.getOwnPropertyDescriptor(TYPED_ARRAY_PROTOTYPE, "length").get;
+
+function copyBufferSafely(value) {
+  let length;
+  try {
+    length = TYPED_ARRAY_LENGTH_GETTER.call(value);
+  } catch (_) {
+    fail("PAYLOAD_INVENTORY_INVALID", "Payload bytes are not a valid typed-array buffer.");
+  }
+  if (!Number.isSafeInteger(length) || length < 0 || length > MAX_FILE_BYTES) {
+    fail("PACKAGE_SIZE_LIMIT", "Payload file exceeds the per-file preflight size limit.");
+  }
+  const copy = Buffer.alloc(length);
+  try {
+    Uint8Array.prototype.set.call(copy, value);
+  } catch (_) {
+    fail("PAYLOAD_INVENTORY_INVALID", "Payload bytes could not be copied safely.");
+  }
+  return copy;
+}
+
 class PackageAdmissionError extends Error {
   constructor(code, message) {
     super(message);
@@ -259,15 +281,7 @@ function createPackageAdmissionPreflight(input) {
     }
     const declared = manifest.inventory.get(payload.path);
     if (!declared) fail("PAYLOAD_INVENTORY_MISMATCH", "Payload contains a path absent from the manifest.");
-    let content;
-    try {
-      content = Buffer.from(payload.bytes);
-    } catch (_) {
-      fail("PAYLOAD_INVENTORY_INVALID", "Payload bytes could not be copied safely.");
-    }
-    if (content.length > MAX_FILE_BYTES) {
-      fail("PACKAGE_SIZE_LIMIT", "Payload file exceeds the per-file preflight size limit.");
-    }
+    const content = copyBufferSafely(payload.bytes);
     const digest = crypto.createHash("sha256").update(content).digest("hex");
     if (content.length !== declared.size || digest !== declared.sha256) {
       fail("PAYLOAD_DIGEST_MISMATCH", "Payload file size or SHA-256 does not match the manifest.");

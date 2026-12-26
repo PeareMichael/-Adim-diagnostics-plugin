@@ -224,7 +224,7 @@ test("PMS 0.5 snapshots array elements without invoking Proxy get traps", () => 
   assert.equal(getTrapCalls, 0);
 });
 
-test("PMS 0.5 copies Buffer bytes before reading bounded content length", () => {
+test("PMS 0.5 copies Buffer bytes using typed-array intrinsics without invoking own length accessors", () => {
   const evidence = validEvidence();
   let lengthGetterCalls = 0;
   Object.defineProperty(evidence.payloadFiles[0].bytes, "length", {
