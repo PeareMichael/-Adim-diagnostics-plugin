@@ -66,6 +66,12 @@ Regression tests verify that rejected getters are never invoked and that symbol,
 
 The SYNTAX Android branch inspected contains browser UI and website permission storage but no plugin runtime, lifecycle manager or capability broker. Tests use a simulated transport only. The browser must implement host-owned transport, out-of-band session identity binding, per-operation grant enforcement, hard runtime termination and device tests before this can be called live integration or production-secure.
 
+## Bounded traversal and hostile object handling
+
+The 16 KiB storage JSON-value check now also bounds validation work before cloning: maximum depth 32 and maximum 4,096 visited values/properties, with a conservative running byte budget before the final exact UTF-8 serialization check. Descriptor/prototype/key inspection is guarded so hostile Proxy traps fail closed rather than escaping validation. The same limits apply to storage input and successful storage response values.
+
+Regression coverage includes over-depth values, over-member values, throwing Proxy traps and response-side Proxy traps. These are defensive limits on values crossing the adapter API; they do not replace host-side parser limits or a hard execution boundary. JavaScript Proxy traps can execute during inspection, so callers must still treat in-process plugin objects as untrusted and the host must independently parse transport JSON into inert data.
+
 ## Broker storage value boundary
 
 Private-storage `storage.put` values and successful `storage.get` response values are checked as JSON-compatible data and limited to 16 KiB of UTF-8 serialized JSON. Invalid values, non-finite numbers, sparse arrays, cycles/shared object references and non-plain objects fail closed. This client-side validation supplements, but does not replace, host-enforced storage quotas, schema validation and transport message-size limits. Regression tests cover both request and response paths.
