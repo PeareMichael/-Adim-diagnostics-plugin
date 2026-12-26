@@ -324,7 +324,7 @@ test("broker rejects accessor-backed envelopes and capability arrays without inv
  const grant={id:"health.summary.read",version:1};
  Object.defineProperty(grants.params.grantedCapabilities,"0",{enumerable:true,configurable:true,get(){getterCalls++;return grant;}});
  grants.params.grantedCapabilities.length=1;
- assert.throws(()=>session.handleEvent(grants),/Invalid or repeated lifecycle.start/);
+ assert.throws(()=>session.handleEvent(grants),/Invalid lifecycle envelope|Invalid or repeated lifecycle.start/);
  assert.equal(getterCalls,0);
 });
 
