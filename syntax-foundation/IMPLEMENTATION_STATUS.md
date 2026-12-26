@@ -86,4 +86,12 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Added `examples/independent-sample-plugin`, a second source-level sample that imports the reusable diagnostics runner and contributes only its own `sample.*` checks.
 - Added a regression test proving the sample executes through the shared result contract and does not depend on the Admin Diagnostics plugin.
 - Documented the runtime boundary: this is a Node/CommonJS reuse demonstration, not an installable SYNTAX plugin. Because the host draft has no verified shared-module loader, a real plugin must bundle the approved core into its own entry point and retain its own identity and permissions.
-- CI validation for this addition is pending.
+- GitHub Actions run #90 passed on commit `bdab7f7c8ee408b023335fa3d8e7b1c18450135f`; 38 Node tests passed with 0 failures, and both independent Draft 2020-12 validation paths passed.
+
+## Host runtime dependency discovery — 26 December 2026
+
+- A separate SYNTAX host branch, `work/syntax-android-plugin-runtime-isolation-v0.1`, now contains a native broker, AndroidX dedicated JavaScript runtime, lifecycle manager, private storage and experimental package/trust admission components.
+- Host commit `b5e06aa788075ad9adc7c68b539c2f6a2e1c54d7` passed GitHub Actions run [51971056441](https://github.com/PeareMichael/Syntax/actions/runs/51971056441): JVM unit tests and Android instrumentation-source compilation succeeded. No device execution occurred.
+- The host runtime branch is not integrated into `integration/syntax-unified-baseline`. Its default runtime composition still rejects activation; production trust/consent UI, lifecycle UI wiring, CPU limits and device validation remain blockers.
+- Device 2 remains a source-level package with simulated transport. It must be bundled into a single entry point before any real sandbox integration because the host does not expose a verified shared-module loader.
+- No cross-repository merge or integration was performed.
