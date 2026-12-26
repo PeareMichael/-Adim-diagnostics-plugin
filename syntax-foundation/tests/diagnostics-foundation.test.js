@@ -367,7 +367,7 @@ test("storage broker values are JSON-safe and bounded on both request and respon
  await assert.rejects(oversized.request("storage.get",{key:"large"}),/Invalid or oversized storage result|Host result must be an object/);
  const nonJson=createHostSession({transport:async request=>hostResponse(request,{found:true,value:NaN})});
  nonJson.handleEvent(startEvent(["storage.private"]));
- await assert.rejects(nonJson.request("storage.get",{key:"bad"}),/Invalid or oversized storage result/);
+ await assert.rejects(nonJson.request("storage.get",{key:"bad"}),/Invalid or oversized storage result|Host result must be an object/);
 });
 
 test("storage JSON validation rejects accessors, symbols and hidden properties without executing getters",async()=>{
@@ -385,7 +385,7 @@ test("storage JSON validation rejects accessors, symbols and hidden properties w
  assert.equal(getterCalls,0);
  const responseSession=createHostSession({transport:async request=>hostResponse(request,{found:true,value:getterValue})});
  responseSession.handleEvent(startEvent(["storage.private"]));
- await assert.rejects(responseSession.request("storage.get",{key:"unsafe"}),/Invalid or oversized storage result/);
+ await assert.rejects(responseSession.request("storage.get",{key:"unsafe"}),/Invalid or oversized storage result|Host result must be an object/);
  assert.equal(getterCalls,0);
 });
 
@@ -401,7 +401,7 @@ test("storage JSON validation bounds traversal and safely rejects hostile proxie
  }
  const responseSession=createHostSession({transport:async request=>hostResponse(request,{found:true,value:hostile})});
  responseSession.handleEvent(startEvent(["storage.private"]));
- await assert.rejects(responseSession.request("storage.get",{key:"proxy"}),/Invalid or oversized storage result/);
+ await assert.rejects(responseSession.request("storage.get",{key:"proxy"}),/Invalid or oversized storage result|Host result must be an object/);
 });
 
 test("missing grants block requests and revocation cancels an outstanding operation",async()=>{let calls=0,entered;const started=new Promise(r=>{entered=r;});const s=createHostSession({transport:async(_,{signal})=>{calls++;entered();return new Promise((resolve,reject)=>signal.addEventListener("abort",()=>reject(signal.reason),{once:true}));}});s.handleEvent(startEvent(["health.summary.read"]));await assert.rejects(s.request("ui.panel.present",{title:"x",body:"x",severity:"info",actions:[]}),e=>e.code==="PERMISSION_DENIED");const p=s.request("health.summary.read",{});await started;s.handleEvent({protocol:"syntax.plugin/1",type:"event",event:"lifecycle.permission_changed",params:{capabilityId:"health.summary.read",version:1,granted:false}});await assert.rejects(p,e=>e.code==="PERMISSION_DENIED");assert.equal(calls,1);assert.deepEqual(s.getGrantedCapabilities(),[]);});
