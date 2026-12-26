@@ -264,6 +264,7 @@ test("health-summary probe rejects duplicate and unapproved subsystem identifier
     getGrantedCapabilities: async () => [{ id: "health.summary.read", version: 1 }],
     getHealthSummary: async () => ({
       schemaVersion: 1,
+      checkedAt: "2026-12-26T12:00:00Z",
       overallStatus: "ok",
       subsystems: [
         { id: "browser", status: "ok" },
