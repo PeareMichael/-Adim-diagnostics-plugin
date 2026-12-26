@@ -80,3 +80,10 @@ GitHub Actions run [51970688010](https://github.com/PeareMichael/-Adim-diagnosti
 - Pinned contract snapshot validation: passed.
 
 The run validates source-level behaviour and contract fixtures only. It does not prove a live SYNTAX host broker, runtime isolation, package admission, publisher trust or Android device compatibility.
+
+## Independent diagnostics reuse demonstration
+
+- Added `examples/independent-sample-plugin`, a second source-level sample that imports the reusable diagnostics runner and contributes only its own `sample.*` checks.
+- Added a regression test proving the sample executes through the shared result contract and does not depend on the Admin Diagnostics plugin.
+- Documented the runtime boundary: this is a Node/CommonJS reuse demonstration, not an installable SYNTAX plugin. Because the host draft has no verified shared-module loader, a real plugin must bundle the approved core into its own entry point and retain its own identity and permissions.
+- CI validation for this addition is pending.
