@@ -336,7 +336,7 @@ test("broker rejects accessor-backed host response records and subsystem arrays"
   return hostResponse(request,result);
  }});
  health.handleEvent(startEvent(["health.summary.read"]));
- await assert.rejects(health.request("health.summary.read",{}),/Invalid or oversized|Invalid health summary/);
+ await assert.rejects(health.request("health.summary.read",{}),/Host result must be an object/);
  assert.equal(getterCalls,0);
  const list=createHostSession({transport:async request=>{
   const subsystems=[{id:"browser",status:"ok"}];
