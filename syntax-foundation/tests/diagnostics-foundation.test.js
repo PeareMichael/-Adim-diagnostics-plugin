@@ -533,8 +533,7 @@ test("lifecycle and broker boundaries use descriptor snapshots instead of Proxy 
       });
       return new Proxy(response, {
         get(target, key, receiver) {
-          responseGets++;
-          if (key === "result") return { schemaVersion: 99 };
+          if (key === "result") { responseGets++; return { schemaVersion: 99 }; }
           return Reflect.get(target, key, receiver);
         }
       });
