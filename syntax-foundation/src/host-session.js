@@ -144,7 +144,9 @@ function createHostSession(options={}){
   e=snapshotData(e);if(!obj(e)||e.protocol!==PROTOCOL||e.type!=="event"||typeof e.event!=="string"||!obj(e.params))throw err("Invalid lifecycle envelope.");
   if(e.event==="lifecycle.start"){
    if(state!=="awaiting_start"||!exact(e,["protocol","type","event","params"])||!exact(e.params,["hostApiVersion","pluginVersion","grantedCapabilities","sessionContext"])||typeof e.params.hostApiVersion!=="string"||!SEMVER.test(e.params.hostApiVersion)||typeof e.params.pluginVersion!=="string"||!SEMVER.test(e.params.pluginVersion)||typeof e.params.sessionContext!=="string"||e.params.sessionContext.length<16||e.params.sessionContext.length>256||!denseDataArray(e.params.grantedCapabilities,16))throw err("Invalid or repeated lifecycle.start.");
-   for(const g of e.params.grantedCapabilities){if(!exact(g,["id","version"])||!CAPS.has(g.id)||g.version!==1||grants.has(g.id))throw err("Invalid or duplicate grant.");grants.set(g.id,1);}
+   const initialGrants=new Map();
+   for(const g of e.params.grantedCapabilities){if(!exact(g,["id","version"])||!CAPS.has(g.id)||g.version!==1||initialGrants.has(g.id))throw err("Invalid or duplicate grant.");initialGrants.set(g.id,1);}
+   for(const [id,version] of initialGrants)grants.set(id,version);
    hostApiVersion=e.params.hostApiVersion;pluginVersion=e.params.pluginVersion;sessionContext=e.params.sessionContext;state="active";return Object.freeze({accepted:true,state});
   }
   if(state!=="active"||!exact(e,["protocol","type","event","params"]))throw err("Lifecycle event is invalid in current state.");
