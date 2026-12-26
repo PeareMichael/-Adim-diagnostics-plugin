@@ -184,7 +184,7 @@ function validateManifest(manifest) {
   for (const rawCapability of requested) {
     const capability = exactRecord(rawCapability, ["id", "version", "reason"], "MANIFEST_INVALID");
     if (typeof capability.id !== "string" || capability.id.length > 96 ||
-        !/^[a-z][a-z0-9]*(?:\\.[a-z0-9-]*)+$/.test(capability.id) ||
+        !/^[a-z][a-z0-9]*(?:[.][a-z][a-z0-9-]*)+$/.test(capability.id) ||
         typeof capability.version !== "number" || !Number.isSafeInteger(capability.version) || capability.version < 1 ||
         typeof capability.reason !== "string" || capability.reason.length < 1 || capability.reason.length > 160 ||
         seenCapabilities.has(capability.id)) {
