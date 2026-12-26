@@ -236,6 +236,49 @@ function createPluginLifecycleManager(registry) {
   return Object.freeze({ get, list, enable, disable, uninstall });
 }
 
+
+
+// PMS 0.4: compare requested declarations with an authoritative, read-only host grant snapshot.
+const PERMISSION_REVIEW_SCHEMA = "syntax.plugin-permission-review/0.4.0-draft";
+
+function createPermissionReviewModel(pluginDescriptor, hostGrantSnapshot = []) {
+  const descriptor = validateDescriptor(pluginDescriptor);
+  const grants = copyCapabilities(hostGrantSnapshot);
+  const requested = descriptor.requestedCapabilities;
+  const grantedIds = new Set(grants.map(grant => grant.id));
+  const requestedIds = new Set(requested.map(capability => capability.id));
+  const capabilities = requested.map(capability => {
+    const exact = grants.find(grant => grant.id === capability.id && grant.version === capability.version);
+    const otherVersion = grants.find(grant => grant.id === capability.id);
+    return Object.freeze({
+      id: capability.id,
+      requestedVersion: capability.version,
+      grantedVersion: otherVersion ? otherVersion.version : null,
+      state: exact ? "granted" : (otherVersion ? "version-mismatch" : "not-granted")
+    });
+  });
+  const unrequestedGrants = grants.filter(grant => !requestedIds.has(grant.id)).map(grant =>
+    Object.freeze({ id: grant.id, version: grant.version, state: "unrequested-grant" }));
+  const granted = capabilities.filter(item => item.state === "granted").length;
+  const mismatched = capabilities.filter(item => item.state === "version-mismatch").length;
+  return Object.freeze({
+    schema: PERMISSION_REVIEW_SCHEMA,
+    mode: "read-only",
+    pluginId: descriptor.id,
+    grantSource: "host-provided-snapshot",
+    capabilities: Object.freeze(capabilities),
+    unrequestedGrants: Object.freeze(unrequestedGrants),
+    summary: Object.freeze({
+      requested: capabilities.length,
+      granted,
+      notGranted: capabilities.length - granted - mismatched,
+      versionMismatch: mismatched,
+      unrequested: unrequestedGrants.length
+    }),
+    actions: Object.freeze([])
+  });
+}
+
 module.exports = {
   MANAGEMENT_SCHEMA,
   MAX_PLUGINS,
@@ -246,5 +289,7 @@ module.exports = {
   MAX_FILTER_LENGTH,
   createPluginManagementViewModel,
   LIFECYCLE_STATES,
-  createPluginLifecycleManager
+  createPluginLifecycleManager,
+  PERMISSION_REVIEW_SCHEMA,
+  createPermissionReviewModel
 };

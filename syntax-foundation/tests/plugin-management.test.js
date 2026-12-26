@@ -188,3 +188,49 @@ test("PMS 0.3 rejects unknown plugin IDs and returns immutable sorted state snap
   assert.equal(Object.isFrozen(list), true);
   assert.equal(Object.isFrozen(list[0]), true);
 });
+
+
+test("PMS 0.4 matches only exact host grant versions and flags unrequested grants", () => {
+  const { createPermissionReviewModel, PERMISSION_REVIEW_SCHEMA } = require("../src/plugin-management");
+  const input = descriptor({ requestedCapabilities: [
+    { id: "health.summary.read", version: 1 },
+    { id: "storage.private", version: 1 }
+  ] });
+  const review = createPermissionReviewModel(input, [
+    { id: "health.summary.read", version: 1 },
+    { id: "storage.private", version: 2 },
+    { id: "network.fetch", version: 1 }
+  ]);
+  assert.equal(review.schema, PERMISSION_REVIEW_SCHEMA);
+  assert.equal(review.mode, "read-only");
+  assert.deepEqual(review.capabilities.map(item => item.state), ["granted", "version-mismatch"]);
+  assert.deepEqual(review.unrequestedGrants, [{ id: "network.fetch", version: 1, state: "unrequested-grant" }]);
+  assert.deepEqual(review.summary, { requested: 2, granted: 1, notGranted: 0, versionMismatch: 1, unrequested: 1 });
+  assert.deepEqual(review.actions, []);
+  assert.equal(Object.isFrozen(review), true);
+  assert.equal(Object.isFrozen(review.capabilities[0]), true);
+});
+
+test("PMS 0.4 treats missing and revoked host grants as not granted", () => {
+  const { createPermissionReviewModel } = require("../src/plugin-management");
+  const input = descriptor();
+  const granted = createPermissionReviewModel(input, [{ id: "health.summary.read", version: 1 }]);
+  const revoked = createPermissionReviewModel(input, []);
+  assert.equal(granted.capabilities[0].state, "granted");
+  assert.equal(revoked.capabilities[0].state, "not-granted");
+  assert.equal(revoked.summary.granted, 0);
+});
+
+test("PMS 0.4 rejects malformed, duplicate, excessive and accessor-backed host grants", () => {
+  const { createPermissionReviewModel } = require("../src/plugin-management");
+  const input = descriptor();
+  assert.throws(() => createPermissionReviewModel(input, [{ id: "bad capability", version: 1 }]), /Invalid or duplicate requested capability/);
+  assert.throws(() => createPermissionReviewModel(input, [
+    { id: "health.summary.read", version: 1 }, { id: "health.summary.read", version: 1 }
+  ]), /Invalid or duplicate requested capability/);
+  assert.throws(() => createPermissionReviewModel(input, Array.from({ length: 17 }, (_, i) => ({ id: "cap." + i, version: 1 }))), /Invalid requested capabilities/);
+  const hostile = {};
+  Object.defineProperty(hostile, "id", { enumerable: true, get() { throw Error("getter"); } });
+  Object.defineProperty(hostile, "version", { enumerable: true, value: 1 });
+  assert.throws(() => createPermissionReviewModel(input, [hostile]), /Invalid or duplicate requested capability/);
+});

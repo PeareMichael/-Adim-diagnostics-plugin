@@ -208,4 +208,14 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Repeated state requests are idempotent; enabled records must be disabled before uninstall; uninstalled is terminal.
 - The model explicitly reports that runtime execution is not managed. No code is activated/stopped, plugin data is not deleted, and no host callbacks are invoked.
 - Added four regression tests for transitions, idempotency, disable-before-uninstall ordering, terminal state, unknown IDs and immutable snapshots.
-- CI and GitHub read-back for PMS 0.3 are pending.
+- GitHub Actions run [51976145772](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51976145772) passed on commit `54dc084f0765dcb38890909067678229d7ecd4ed`; Node/Ajv validation and independent Python Draft 2020-12 validation all passed.
+
+
+
+## PMS 0.4 — permission review and grant-state model
+
+- Added a read-only comparison of requested capability declarations against an explicit host-provided grant snapshot.
+- Exact ID/version matches alone count as granted. Missing grants, version mismatches and unrequested host grants are reported separately.
+- Revocation is reflected by a subsequent host snapshot omitting the grant; this module cannot grant or revoke host permissions.
+- Added three regression tests for exact-version matching, least-privilege/unrequested grant reporting, revocation-by-snapshot and hostile/malformed grant input.
+- CI and GitHub read-back for PMS 0.4 are pending.
