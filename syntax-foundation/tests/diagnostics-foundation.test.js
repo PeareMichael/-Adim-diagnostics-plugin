@@ -511,3 +511,49 @@ test("diagnostics adapter removes session and caller abort listeners after each 
   assert.equal(counts.callerAdded, 1);
   assert.equal(counts.callerRemoved, 1);
 });
+
+
+test("lifecycle and broker boundaries use descriptor snapshots instead of Proxy get traps", async () => {
+  let lifecycleGets = 0;
+  const lifecycle = new Proxy(startEvent(), {
+    get(target, key, receiver) {
+      lifecycleGets++;
+      if (key === "protocol") return "spoofed.protocol";
+      return Reflect.get(target, key, receiver);
+    }
+  });
+  const session = createHostSession({
+    transport: async request => {
+      const response = hostResponse(request, {
+        schemaVersion: 1,
+        checkedAt: "2026-12-26T12:00:00Z",
+        overallStatus: "ok",
+        subsystems: [{ id: "browser", status: "ok" }]
+      });
+      return new Proxy(response, {
+        get(target, key, receiver) {
+          if (key === "result") return { schemaVersion: 99 };
+          return Reflect.get(target, key, receiver);
+        }
+      });
+    }
+  });
+  session.handleEvent(lifecycle);
+  assert.equal(session.state, "active");
+  assert.equal(lifecycleGets, 0);
+  const result = await session.request("health.summary.read", {});
+  assert.equal(result.schemaVersion, 1);
+  assert.equal(result.overallStatus, "ok");
+  assert.equal(Object.isFrozen(result), true);
+});
+
+test("storage JSON validation rejects arrays with modified prototypes", async () => {
+  const value = [1, 2];
+  Object.setPrototypeOf(value, { custom: true });
+  const session = createHostSession({ transport: async request => hostResponse(request, { stored: true }) });
+  session.handleEvent(startEvent(["storage.private"]));
+  await assert.rejects(
+    session.request("storage.put", { key: "custom-array", value }),
+    /Invalid storage params or value exceeds v1 JSON limit/
+  );
+});
