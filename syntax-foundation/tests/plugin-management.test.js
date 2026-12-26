@@ -111,7 +111,7 @@ test("PMS 0.2 filters list presentation without changing catalogue state", () =>
   const registry = createPluginManagementRegistry();
   registry.register(descriptor());
   registry.register(descriptor({ id: "org.syntax.other", name: "Other Plugin", requestedCapabilities: [] }));
-  const view = createPluginManagementViewModel(registry, { filter: "SAMPLE" });
+  const view = createPluginManagementViewModel(registry, { filter: "org.syntax.sample-tools" });
   assert.deepEqual(view.items.map(item => item.id), ["org.syntax.sample-tools"]);
   assert.deepEqual(view.summary, { total: 2, visible: 1 });
   assert.equal(view.selected, null);

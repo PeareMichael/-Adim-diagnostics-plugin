@@ -197,4 +197,5 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - PMS 0.2 adds a pure read-only view-model projection: stable ID-sorted list, bounded text filter, summary counts, optional selected detail and explicit requested-not-granted capability labels.
 - The model is immutable and has no UI actions. It does not call host APIs, mutate registry state, render UI, enable/disable/uninstall, grant permissions or execute code.
 - Added three PMS 0.2 regression tests covering stable list/detail, filtering and catalogue immutability, and invalid options/accessor rejection.
-- CI and GitHub read-back for PMS 0.2 are pending. No EXTENZA assets or separate SYNTAX host repository changes.
+- CI run #152 found one test expectation mismatch: the filter correctly matched the shared word in both plugin descriptions. The test query was narrowed to the unique plugin ID; the implementation was unchanged. The repair commit's CI result is pending.
+- No EXTENZA assets or separate SYNTAX host repository changes.
