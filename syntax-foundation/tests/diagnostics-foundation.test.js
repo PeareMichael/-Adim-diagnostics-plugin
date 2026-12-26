@@ -333,6 +333,25 @@ test("storage broker values are JSON-safe and bounded on both request and respon
  await assert.rejects(nonJson.request("storage.get",{key:"bad"}),/Invalid or oversized storage result/);
 });
 
+test("storage JSON validation rejects accessors, symbols and hidden properties without executing getters",async()=>{
+ let getterCalls=0;
+ const getterValue={};
+ Object.defineProperty(getterValue,"secret",{enumerable:true,get(){getterCalls++;return "unexpected";}});
+ const symbolValue={safe:true};symbolValue[Symbol("hidden")]="unexpected";
+ const hiddenValue={safe:true};Object.defineProperty(hiddenValue,"hidden",{value:"unexpected",enumerable:false});
+ const arrayValue=[1];arrayValue.extra="unexpected";
+ const session=createHostSession({transport:async request=>hostResponse(request,{stored:true})});
+ session.handleEvent(startEvent(["storage.private"]));
+ for(const value of [getterValue,symbolValue,hiddenValue,arrayValue]){
+  await assert.rejects(session.request("storage.put",{key:"unsafe",value}),/Invalid storage params or value exceeds v1 JSON limit/);
+ }
+ assert.equal(getterCalls,0);
+ const responseSession=createHostSession({transport:async request=>hostResponse(request,{found:true,value:getterValue})});
+ responseSession.handleEvent(startEvent(["storage.private"]));
+ await assert.rejects(responseSession.request("storage.get",{key:"unsafe"}),/Invalid or oversized storage result/);
+ assert.equal(getterCalls,0);
+});
+
 test("missing grants block requests and revocation cancels an outstanding operation",async()=>{let calls=0,entered;const started=new Promise(r=>{entered=r;});const s=createHostSession({transport:async(_,{signal})=>{calls++;entered();return new Promise((resolve,reject)=>signal.addEventListener("abort",()=>reject(signal.reason),{once:true}));}});s.handleEvent(startEvent(["health.summary.read"]));await assert.rejects(s.request("ui.panel.present",{title:"x",body:"x",severity:"info",actions:[]}),e=>e.code==="PERMISSION_DENIED");const p=s.request("health.summary.read",{});await started;s.handleEvent({protocol:"syntax.plugin/1",type:"event",event:"lifecycle.permission_changed",params:{capabilityId:"health.summary.read",version:1,granted:false}});await assert.rejects(p,e=>e.code==="PERMISSION_DENIED");assert.equal(calls,1);assert.deepEqual(s.getGrantedCapabilities(),[]);});
 test("host recovery cancels pending work and stop closes the session",async()=>{const s=createHostSession({transport:async(_,{signal})=>new Promise((resolve,reject)=>signal.addEventListener("abort",()=>reject(signal.reason),{once:true}))});s.handleEvent(startEvent());const p=s.request("health.summary.read",{});await new Promise(r=>setImmediate(r));s.handleEvent({protocol:"syntax.plugin/1",type:"event",event:"lifecycle.host_state_changed",params:{state:"recovering"}});await assert.rejects(p);await assert.rejects(s.request("health.summary.read",{}),e=>e.code==="HOST_UNAVAILABLE");s.handleEvent({protocol:"syntax.plugin/1",type:"event",event:"lifecycle.host_state_changed",params:{state:"ready"}});s.handleEvent({protocol:"syntax.plugin/1",type:"event",event:"lifecycle.stop",params:{reason:"user_disabled"}});assert.equal(s.state,"stopped");await assert.rejects(s.request("health.summary.read",{}),e=>e.code==="SESSION_CLOSED");});
 test("host session rejects mismatched response IDs",async()=>{const s=createHostSession({transport:async()=>({protocol:"syntax.plugin/1",type:"response",id:"wrong",ok:true,result:{}})});s.handleEvent(startEvent());await assert.rejects(s.request("health.summary.read",{}),/does not match/);});
