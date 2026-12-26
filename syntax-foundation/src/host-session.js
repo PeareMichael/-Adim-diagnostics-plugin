@@ -161,7 +161,7 @@ function createHostSession(options={}){
   active();if(!Object.hasOwn(METHOD_CAP,method))throw err("Unknown method.");p=snapshotData(p,32768);if(!p)throw err(method==="storage.put"?"Invalid storage params or value exceeds v1 JSON limit.":"Params must be an object.");validateParams(method,p);p=deepFreeze(p);
   const capability=METHOD_CAP[method];if(!grants.has(capability))throw err("Capability not granted.","PERMISSION_DENIED");
   const timeout=opts.timeoutMs===undefined?defaultTimeout:opts.timeoutMs;if(!Number.isSafeInteger(timeout)||timeout<1||timeout>30000)throw new RangeError("Invalid timeout");
-  const external=opts.signal;if(external!==undefined&&(!external||typeof external.addEventListener!=="function"))throw new TypeError("signal must be AbortSignal");if(external&&external.aborted)throw err("Request cancelled.","REQUEST_TIMEOUT");if(seq>=999999999)throw new RangeError("Request ID exhausted");
+  const external=opts.signal;if(external!==undefined&&(!external||typeof external.addEventListener!=="function"||typeof external.removeEventListener!=="function"||typeof external.aborted!=="boolean"))throw new TypeError("signal must be AbortSignal");if(external&&external.aborted)throw err("Request cancelled.","REQUEST_TIMEOUT");if(seq>=999999999)throw new RangeError("Request ID exhausted");
   const id="r-"+String(++seq).padStart(6,"0"),controller=new AbortController(),item={controller,capability};pending.add(item);let timer,externalAbort,sessionAbortHandler,abortListener;
   try{
    const aborted=new Promise((_,reject)=>{abortListener=()=>reject(controller.signal.reason||err("Request aborted.","REQUEST_TIMEOUT"));controller.signal.addEventListener("abort",abortListener,{once:true});});
@@ -175,7 +175,7 @@ function createHostSession(options={}){
    if(response.ok===false){if(!exact(response,["protocol","type","id","ok","error"])||!exact(response.error,["code","message"])||!ERRORS.has(response.error.code)||typeof response.error.message!=="string"||response.error.message.length<1||response.error.message.length>240)throw err("Invalid host error response.");throw err("Host request failed: "+response.error.code,response.error.code);}
    if(!exact(response,["protocol","type","id","ok","result"])||response.ok!==true)throw err("Invalid success response.");
    validateResult(method,response.result);active();if(!grants.has(capability))throw err("Grant revoked during request.","PERMISSION_DENIED");return deepFreeze(response.result);
-  }finally{if(timer)clearTimeout(timer);if(external&&externalAbort)external.removeEventListener("abort",externalAbort);if(sessionAbortHandler)sessionAbort.signal.removeEventListener("abort",sessionAbortHandler);if(abortListener)controller.signal.removeEventListener("abort",abortListener);pending.delete(item);}
+  }finally{if(timer)clearTimeout(timer);if(external&&externalAbort){try{external.removeEventListener("abort",externalAbort);}catch(_){}}if(sessionAbortHandler)sessionAbort.signal.removeEventListener("abort",sessionAbortHandler);if(abortListener)controller.signal.removeEventListener("abort",abortListener);pending.delete(item);}
  }
  return Object.freeze({handleEvent,request,getGrantedCapabilities,get state(){return state;},get hostState(){return hostState;},get signal(){return sessionAbort.signal;},get sessionContext(){return sessionContext;},get hostInfo(){return hostApiVersion?Object.freeze({available:state==="active",contractId:"syntax.plugin-host",protocol:PROTOCOL,hostApiVersion,pluginVersion}):null;}});
 }
