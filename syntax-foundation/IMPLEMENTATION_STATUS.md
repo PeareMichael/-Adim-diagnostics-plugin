@@ -56,3 +56,11 @@ No manifest, plugin identity, signing key, signature, installable package, relea
 - The SYNTAX Android source branch inspected has no plugin runtime, lifecycle manager or capability broker. This adapter is ready for a real transport but no live host integration is claimed.
 
 CI must pass on this new commit before this stage is treated as validated. Android runtime, hard termination and broker implementation remain outstanding.
+
+## Broker storage payload hardening
+
+- Host-session request and response validation now enforces the protocol's 16 KiB JSON-value ceiling for private-storage values.
+- Rejects non-JSON values, non-finite numbers, sparse arrays, cyclic/repeated object graphs, and non-plain object instances before broker dispatch or after broker response.
+- Added regression coverage for valid JSON values, NaN/undefined request values, oversized responses and non-JSON response values.
+- This is a source-level protocol guard; host-side broker quotas and independent resource limits remain mandatory.
+- CI validation for this change is pending.
