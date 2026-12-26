@@ -95,3 +95,11 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - The host runtime branch is not integrated into `integration/syntax-unified-baseline`. Its default runtime composition still rejects activation; production trust/consent UI, lifecycle UI wiring, CPU limits and device validation remain blockers.
 - Device 2 remains a source-level package with simulated transport. It must be bundled into a single entry point before any real sandbox integration because the host does not expose a verified shared-module loader.
 - No cross-repository merge or integration was performed.
+
+
+## Storage JSON traversal limits — 26 December 2026
+
+- Storage values are now bounded during traversal, before sanitized cloning: depth at most 32 and at most 4,096 visited values/properties, alongside a conservative running byte budget and final exact 16 KiB UTF-8 JSON check.
+- Hostile Proxy inspection exceptions fail closed. Proxy traps may still execute in-process; only inert data parsed by a future host transport can provide a stronger trust boundary.
+- Regression tests cover deep values, excessive object members, throwing request-side and response-side Proxy traps, and existing accessor/symbol/hidden-property cases.
+- This is client-side validation only. Host transport parsing, independent quotas and hard execution isolation remain mandatory.
