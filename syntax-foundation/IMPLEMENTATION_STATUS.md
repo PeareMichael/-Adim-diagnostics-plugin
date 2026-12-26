@@ -103,3 +103,11 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Hostile Proxy inspection exceptions fail closed. Proxy traps may still execute in-process; only inert data parsed by a future host transport can provide a stronger trust boundary.
 - Regression tests cover deep values, excessive object members, throwing request-side and response-side Proxy traps, and existing accessor/symbol/hidden-property cases.
 - This is client-side validation only. Host transport parsing, independent quotas and hard execution isolation remain mandatory.
+
+
+## Diagnostic result integrity — 26 December 2026
+
+- Result normalization now accepts only plain data records with enumerable own string-keyed data properties; accessors, symbols, hidden properties, non-plain objects and hostile Proxy reflection failures fail closed.
+- Optional details must be dense ordinary arrays of at most 12 own string data values. Accessor-backed or sparse detail arrays are rejected without invoking getters.
+- Regression tests cover accessor-backed result fields, accessor-backed detail elements and throwing Proxy reflection traps.
+- This protects the result serialization boundary; it does not isolate diagnostic check code or replace host-enforced runtime limits.
