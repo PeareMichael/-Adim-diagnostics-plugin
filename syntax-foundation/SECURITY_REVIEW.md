@@ -91,3 +91,10 @@ Diagnostic check outputs are now inspected through own property descriptors befo
 ## Diagnostics cancellation listener lifecycle
 
 The host adapter now removes the session and caller abort listeners in a finally block after each diagnostics run. This prevents completed runs from retaining listener closures on long-lived session or caller signals. Cancellation remains cooperative: a check that ignores its AbortSignal can continue executing until the host enforces an external runtime deadline.
+
+
+## Descriptor-derived broker snapshots
+
+Lifecycle envelopes, broker requests and broker responses are now copied into bounded plain-data snapshots using own property descriptors before protocol fields are consumed. This prevents Proxy get traps from spoofing protocol, request or result fields after a superficial descriptor check. Snapshotting rejects accessors, hidden/symbol keys, sparse or extended arrays, custom array/object prototypes, cycles, repeated references, non-finite numbers and values exceeding the snapshot traversal/byte ceilings. Broker request parameters are deeply frozen before dispatch, and validated response results are returned as deeply frozen snapshots. The storage-value validator independently rejects arrays with modified prototypes.
+
+Proxy reflection traps may still execute while obtaining prototypes, keys and descriptors; exceptions fail closed. This remains an in-process adapter defence, not a sandbox. The host transport must parse bounded JSON into inert data and authenticate/bind the transport to the session.
