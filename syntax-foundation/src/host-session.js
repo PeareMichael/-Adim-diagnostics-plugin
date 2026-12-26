@@ -6,7 +6,31 @@ const ERRORS=new Set(["INVALID_MESSAGE","UNSUPPORTED_PROTOCOL","UNKNOWN_METHOD",
 const HEALTH=new Set(["ok","degraded","unavailable","unknown"]),SUBSYSTEMS=new Set(["browser","update","plugin_runtime","plugin_storage","network"]);
 const SEMVER=/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/,SAFE=/^[A-Za-z0-9._-]+$/;
 const STOP=new Set(["user_disabled","permission_revoked","host_shutdown","update","uninstall","runtime_failure","resource_limit"]);
-const obj=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+function obj(x){
+ if(x===null||typeof x!=="object"||Array.isArray(x))return false;
+ try{
+  const prototype=Object.getPrototypeOf(x);
+  if(prototype!==Object.prototype&&prototype!==null)return false;
+  return Reflect.ownKeys(x).every(key=>{
+   if(typeof key!=="string")return false;
+   const descriptor=Object.getOwnPropertyDescriptor(x,key);
+   return Boolean(descriptor&&descriptor.enumerable&&Object.hasOwn(descriptor,"value"));
+  });
+ }catch(_){return false;}
+}
+function denseDataArray(value,maxItems=256){
+ if(!Array.isArray(value)||value.length>maxItems)return false;
+ try{
+  if(Object.getPrototypeOf(value)!==Array.prototype)return false;
+  const keys=Reflect.ownKeys(value);
+  if(keys.length!==value.length+1||keys.some(key=>typeof key==="symbol"||(key!=="length"&&!/^(0|[1-9][0-9]*)$/.test(key))))return false;
+  for(let i=0;i<value.length;i++){
+   const descriptor=Object.getOwnPropertyDescriptor(value,String(i));
+   if(!descriptor||!descriptor.enumerable||!Object.hasOwn(descriptor,"value"))return false;
+  }
+  return true;
+ }catch(_){return false;}
+}
 function isUtcDateTime(value){
  const m=typeof value==="string"&&/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/.exec(value);
  if(!m)return false;
@@ -70,7 +94,7 @@ function validateParams(m,p){
 function validateResult(m,r){
  if(!obj(r))throw err("Host result must be an object.");
  if(m==="ui.panel.present"){if(!exact(r,["panelId","presentation"])||r.presentation!=="accepted"||typeof r.panelId!=="string"||r.panelId.length<1||r.panelId.length>64||!SAFE.test(r.panelId))throw err("Invalid panel response.");}
- else if(m==="health.summary.read"){if(!exact(r,["schemaVersion","checkedAt","overallStatus","subsystems"])||r.schemaVersion!==1||!isUtcDateTime(r.checkedAt)||!HEALTH.has(r.overallStatus)||!Array.isArray(r.subsystems)||r.subsystems.length<1||r.subsystems.length>5)throw err("Invalid health summary.");const seen=new Set();for(const s of r.subsystems){if(!exact(s,["id","status"])||!SUBSYSTEMS.has(s.id)||!HEALTH.has(s.status)||seen.has(s.id))throw err("Invalid health subsystem.");seen.add(s.id);}}
+ else if(m==="health.summary.read"){if(!exact(r,["schemaVersion","checkedAt","overallStatus","subsystems"])||r.schemaVersion!==1||!isUtcDateTime(r.checkedAt)||!HEALTH.has(r.overallStatus)||!denseDataArray(r.subsystems,5)||r.subsystems.length<1)throw err("Invalid health summary.");const seen=new Set();for(const s of r.subsystems){if(!exact(s,["id","status"])||!SUBSYSTEMS.has(s.id)||!HEALTH.has(s.status)||seen.has(s.id))throw err("Invalid health subsystem.");seen.add(s.id);}}
  else if(m==="storage.get"){if(r.found===false){if(!exact(r,["found"]))throw err("Invalid storage result.");}else if(r.found===true){if(!exact(r,["found","value"])||!isBoundedJsonValue(r.value))throw err("Invalid or oversized storage result.");}else throw err("Invalid storage result.");}
  else if(m==="storage.put"&&(!exact(r,["stored"])||r.stored!==true))throw err("Invalid storage result.");
  else if(m==="storage.delete"&&(!exact(r,["deleted"])||typeof r.deleted!=="boolean"))throw err("Invalid storage result.");
@@ -87,7 +111,7 @@ function createHostSession(options={}){
  function handleEvent(e){
   if(!obj(e)||e.protocol!==PROTOCOL||e.type!=="event"||typeof e.event!=="string"||!obj(e.params))throw err("Invalid lifecycle envelope.");
   if(e.event==="lifecycle.start"){
-   if(state!=="awaiting_start"||!exact(e,["protocol","type","event","params"])||!exact(e.params,["hostApiVersion","pluginVersion","grantedCapabilities","sessionContext"])||typeof e.params.hostApiVersion!=="string"||!SEMVER.test(e.params.hostApiVersion)||typeof e.params.pluginVersion!=="string"||!SEMVER.test(e.params.pluginVersion)||typeof e.params.sessionContext!=="string"||e.params.sessionContext.length<16||e.params.sessionContext.length>256||!Array.isArray(e.params.grantedCapabilities)||e.params.grantedCapabilities.length>16)throw err("Invalid or repeated lifecycle.start.");
+   if(state!=="awaiting_start"||!exact(e,["protocol","type","event","params"])||!exact(e.params,["hostApiVersion","pluginVersion","grantedCapabilities","sessionContext"])||typeof e.params.hostApiVersion!=="string"||!SEMVER.test(e.params.hostApiVersion)||typeof e.params.pluginVersion!=="string"||!SEMVER.test(e.params.pluginVersion)||typeof e.params.sessionContext!=="string"||e.params.sessionContext.length<16||e.params.sessionContext.length>256||!denseDataArray(e.params.grantedCapabilities,16))throw err("Invalid or repeated lifecycle.start.");
    for(const g of e.params.grantedCapabilities){if(!exact(g,["id","version"])||!CAPS.has(g.id)||g.version!==1||grants.has(g.id))throw err("Invalid or duplicate grant.");grants.set(g.id,1);}
    hostApiVersion=e.params.hostApiVersion;pluginVersion=e.params.pluginVersion;sessionContext=e.params.sessionContext;state="active";return Object.freeze({accepted:true,state});
   }
