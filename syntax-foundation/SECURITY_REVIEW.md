@@ -47,6 +47,12 @@ No telemetry, network access, filesystem access, browsing history, cookies, page
 The source-level prototype has bounded inputs/outputs and clear permission boundaries for its narrow panel adapter. It is suitable for continued isolated development and test work only. It must not be described as sandboxed, installable, trusted, host-compatible or production-secure until the residual gates above are independently proven.
 
 
+## JSON value boundary hardening
+
+The private-storage value validator now inspects own property descriptors without reading accessor properties. It rejects getters/setters, symbol keys, non-enumerable properties, sparse arrays, arrays with extra properties, non-plain objects, non-finite numbers, cycles and repeated object references. It serializes a sanitized copy with null-prototype object containers for the UTF-8 byte ceiling, avoiding execution of payload getters or object-level `toJSON` hooks during validation. The same validation applies to storage.put input and storage.get response values.
+
+Regression tests verify that rejected getters are never invoked and that symbol, hidden-property and extended-array payloads fail closed. This remains client-side defense in depth; the host must independently parse bounded JSON and enforce its own byte, depth, member and quota limits.
+
 ## Lifecycle/broker adapter review
 
 - Lifecycle messages require the exact `syntax.plugin/1` envelope and event-specific fields; repeated start, unknown events, unsupported capabilities and invalid versions fail closed.
