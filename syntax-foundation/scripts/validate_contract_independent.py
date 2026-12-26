@@ -47,7 +47,7 @@ schemas["catalogue"].validate(catalogue)
 
 def semver_tuple(value):
     import re
-    if not isinstance(value, str) or not re.fullmatch(r"(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)", value):
+    if not isinstance(value, str) or not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", value):
         return None
     return tuple(int(part) for part in value.split("."))
 
