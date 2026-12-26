@@ -27,27 +27,35 @@ function fail(code, message) {
   throw new PackageAdmissionError(code, message);
 }
 
-function isDataRecord(value, keys) {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
-  try {
-    const prototype = Object.getPrototypeOf(value);
-    if (prototype !== Object.prototype && prototype !== null) return false;
-    const ownKeys = Reflect.ownKeys(value);
-    if (ownKeys.some(key => typeof key !== "string" || !keys.includes(key))) return false;
-    return ownKeys.every(key => {
-      const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      return Boolean(descriptor && descriptor.enumerable && Object.hasOwn(descriptor, "value"));
-    });
-  } catch (_) {
-    return false;
-  }
-}
-
 function exactRecord(value, keys, code) {
-  if (!isDataRecord(value, keys) || Object.keys(value).length !== keys.length) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
     fail(code, "Package evidence contains an invalid record shape.");
   }
-  return value;
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      fail(code, "Package evidence contains an invalid record prototype.");
+    }
+    const ownKeys = Reflect.ownKeys(value);
+    if (ownKeys.length !== keys.length ||
+        ownKeys.some(key => typeof key !== "string" || !keys.includes(key))) {
+      fail(code, "Package evidence contains unknown or missing record fields.");
+    }
+    const snapshot = Object.create(null);
+    for (const key of keys) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
+        fail(code, "Package evidence records must contain enumerable data fields only.");
+      }
+      Object.defineProperty(snapshot, key, {
+        value: descriptor.value, enumerable: true, writable: false, configurable: false
+      });
+    }
+    return snapshot;
+  } catch (error) {
+    if (error instanceof PackageAdmissionError) throw error;
+    fail(code, "Package evidence record could not be inspected safely.");
+  }
 }
 
 function denseArray(value, maximum, code) {
@@ -118,7 +126,7 @@ function validateManifest(manifest) {
     "entry", "runtime", "hostApi", "requestedCapabilities", "dependencies",
     "files", "dataSchemaVersion"
   ];
-  exactRecord(manifest, fields, "MANIFEST_INVALID");
+  manifest = exactRecord(manifest, fields, "MANIFEST_INVALID");
   if (manifest.manifestVersion !== 1 ||
       typeof manifest.id !== "string" || manifest.id.length > 253 || !IDENTIFIER.test(manifest.id) ||
       !validSemver(manifest.version) ||
@@ -133,9 +141,9 @@ function validateManifest(manifest) {
     fail("MANIFEST_INVALID", "Package publisher metadata is invalid.");
   }
 
+  const runtime = exactRecord(manifest.runtime, ["name", "version"], "MANIFEST_INVALID");
   if (!validPackagePath(manifest.entry) ||
-      !exactRecord(manifest.runtime, ["name", "version"], "MANIFEST_INVALID") ||
-      manifest.runtime.name !== "syntax-js-sandbox" || manifest.runtime.version !== "1") {
+      runtime.name !== "syntax-js-sandbox" || runtime.version !== "1") {
     fail("MANIFEST_INVALID", "Package entry or runtime declaration is invalid.");
   }
 
@@ -147,8 +155,8 @@ function validateManifest(manifest) {
 
   const requested = denseArray(manifest.requestedCapabilities, 16, "MANIFEST_INVALID");
   const seenCapabilities = new Set();
-  for (const capability of requested) {
-    exactRecord(capability, ["id", "version", "reason"], "MANIFEST_INVALID");
+  for (const rawCapability of requested) {
+    const capability = exactRecord(rawCapability, ["id", "version", "reason"], "MANIFEST_INVALID");
     const key = capability.id + "@" + capability.version;
     if (typeof capability.id !== "string" || capability.id.length > 96 ||
         !/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9-]*)+$/.test(capability.id) ||
@@ -168,8 +176,8 @@ function validateManifest(manifest) {
   const inventory = new Map();
   const foldedPaths = new Set();
   let declaredTotal = 0;
-  for (const item of declaredFiles) {
-    exactRecord(item, ["path", "size", "sha256"], "MANIFEST_INVALID");
+  for (const rawItem of declaredFiles) {
+    const item = exactRecord(rawItem, ["path", "size", "sha256"], "MANIFEST_INVALID");
     if (!validPackagePath(item.path) || !Number.isSafeInteger(item.size) ||
         item.size < 0 || item.size > MAX_FILE_BYTES || typeof item.sha256 !== "string" ||
         !SHA256.test(item.sha256)) {
@@ -195,7 +203,7 @@ function validateManifest(manifest) {
     fail("MANIFEST_INVALID", "Package data schema version is invalid.");
   }
 
-  return { publisherId: publisher.id, inventory, declaredTotal };
+  return { pluginId: manifest.id, pluginVersion: manifest.version, publisherId: publisher.id, inventory, declaredTotal };
 }
 
 function validatePublisherStatement(statement, manifest) {
@@ -203,7 +211,7 @@ function validatePublisherStatement(statement, manifest) {
     "format", "pluginId", "pluginVersion", "publisherId", "manifestSha256",
     "payloadInventorySha256", "packageFormat", "keyId", "createdAt", "signatureAlgorithm"
   ];
-  exactRecord(statement, fields, "PUBLISHER_STATEMENT_INVALID");
+  statement = exactRecord(statement, fields, "PUBLISHER_STATEMENT_INVALID");
   if (statement.format !== "syntax-publisher-statement/1" ||
       statement.packageFormat !== "syntax-plugin-zip/1" ||
       statement.signatureAlgorithm !== "Ed25519" ||
@@ -219,11 +227,11 @@ function validatePublisherStatement(statement, manifest) {
 }
 
 function createPackageAdmissionPreflight(input) {
-  exactRecord(input, ["manifest", "publisherStatement", "payloadFiles"], "ADMISSION_INPUT_INVALID");
+  input = exactRecord(input, ["manifest", "publisherStatement", "payloadFiles"], "ADMISSION_INPUT_INVALID");
   const manifest = validateManifest(input.manifest);
   validatePublisherStatement(input.publisherStatement, {
-    id: input.manifest.id,
-    version: input.manifest.version,
+    id: manifest.pluginId,
+    version: manifest.pluginVersion,
     publisherId: manifest.publisherId
   });
 
@@ -236,8 +244,8 @@ function createPackageAdmissionPreflight(input) {
   let totalBytes = 0;
   const verifiedFiles = [];
 
-  for (const payload of payloadFiles) {
-    exactRecord(payload, ["path", "bytes"], "PAYLOAD_INVENTORY_INVALID");
+  for (const rawPayload of payloadFiles) {
+    const payload = exactRecord(rawPayload, ["path", "bytes"], "PAYLOAD_INVENTORY_INVALID");
     if (!validPackagePath(payload.path) || !Buffer.isBuffer(payload.bytes)) {
       fail("PAYLOAD_INVENTORY_INVALID", "Payload entry must have a canonical path and Buffer content.");
     }
@@ -267,7 +275,7 @@ function createPackageAdmissionPreflight(input) {
   return Object.freeze({
     schema: PACKAGE_PREFLIGHT_SCHEMA,
     status: "preflight-incomplete",
-    plugin: Object.freeze({ id: input.manifest.id, version: input.manifest.version, publisherId: manifest.publisherId }),
+    plugin: Object.freeze({ id: manifest.pluginId, version: manifest.pluginVersion, publisherId: manifest.publisherId }),
     limits: Object.freeze({
       fileCount: payloadFiles.length,
       expandedBytes: totalBytes,

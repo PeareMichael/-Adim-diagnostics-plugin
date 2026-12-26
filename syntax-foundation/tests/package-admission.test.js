@@ -184,3 +184,27 @@ test("PMS 0.5 rejects malformed top-level evidence and records stable error code
   assert.throws(() => createPackageAdmissionPreflight(evidence),
     error => error.code === "MANIFEST_INVALID");
 });
+
+
+test("PMS 0.5 snapshots descriptor values without invoking Proxy get traps", () => {
+  const evidence = validEvidence();
+  let getTrapCalls = 0;
+  evidence.manifest = new Proxy(evidence.manifest, {
+    get(target, key, receiver) {
+      getTrapCalls += 1;
+      return Reflect.get(target, key, receiver);
+    }
+  });
+  const report = createPackageAdmissionPreflight(evidence);
+  assert.equal(report.status, "preflight-incomplete");
+  assert.equal(getTrapCalls, 0);
+});
+
+test("PMS 0.5 rejects hostile Proxy reflection failures with stable typed errors", () => {
+  const evidence = validEvidence();
+  evidence.manifest = new Proxy(evidence.manifest, {
+    ownKeys() { throw new Error("hostile reflection"); }
+  });
+  assert.throws(() => createPackageAdmissionPreflight(evidence),
+    error => error instanceof PackageAdmissionError && error.code === "MANIFEST_INVALID");
+});
