@@ -459,3 +459,32 @@ test("independent sample plugin reuses the shared core without Admin Diagnostics
  assert.equal(report.overallStatus,"pass");
  assert.equal(runner.checkIds.some(id=>id.startsWith("admin.")),false);
 });
+
+
+test("diagnostic result accessors and hostile records fail closed without invoking getters", async () => {
+  let getterCalls = 0;
+  const accessor = {};
+  Object.defineProperty(accessor, "status", {
+    enumerable: true,
+    get() { getterCalls += 1; return "pass"; }
+  });
+  const detailAccessor = ["safe"];
+  Object.defineProperty(detailAccessor, "0", {
+    enumerable: true,
+    configurable: true,
+    get() { getterCalls += 1; return "secret"; }
+  });
+  const detailResult = { status: "pass", summary: "Ready", details: detailAccessor };
+  const proxy = new Proxy({ status: "pass", summary: "Ready" }, {
+    ownKeys() { throw new Error("hostile diagnostic result"); }
+  });
+  const runner = createDiagnosticsRunner({ checks: [
+    { id: "accessor.result", title: "Accessor", category: "test", run: async () => accessor },
+    { id: "accessor.details", title: "Details", category: "test", run: async () => detailResult },
+    { id: "proxy.result", title: "Proxy", category: "test", run: async () => proxy }
+  ] });
+  const report = await runner.run();
+  assert.deepEqual(report.results.map(result => result.status), ["fail", "fail", "fail"]);
+  assert.equal(getterCalls, 0);
+  assert.equal(report.results.every(result => result.details.length === 0), true);
+});
