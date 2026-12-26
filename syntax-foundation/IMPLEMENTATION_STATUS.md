@@ -128,3 +128,14 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Broker request parameters and validated result snapshots are deeply frozen. Storage JSON values reject arrays with modified prototypes.
 - Regression coverage verifies lifecycle/response Proxy get traps are not invoked and custom-prototype arrays are rejected.
 - Host transport authentication, inert JSON parsing, runtime isolation and hard execution limits remain external acceptance requirements.
+
+
+## Broker snapshot, cancellation race and immutable dispatch acceptance — 26 December 2026
+
+- Lifecycle event envelopes, request parameters and transport responses are copied from own data descriptors before protocol fields are consumed. This prevents ordinary Proxy get traps from spoofing protocol and result values after the snapshot has been taken.
+- Snapshot traversal is bounded to depth 32, 4,096 visited values and 32 KiB per envelope snapshot; storage values retain their separate 16 KiB JSON ceiling. Sparse/extended arrays, modified array prototypes, non-plain objects, accessors, symbols, hidden properties, cycles, repeated references and non-finite numbers fail closed.
+- Request parameter snapshots and validated response results are deeply frozen before being exposed across the adapter boundary.
+- Added regressions for lifecycle and response Proxy spoofing, modified array prototypes, deeply immutable dispatch parameters, and caller cancellation winning over a late transport response that ignores AbortSignal.
+- GitHub Actions run [51972565409](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51972565409) passed on commit `85dfc4207294a0b9c37b4f1eb45805cf21241aa5`: **47/47 Node tests**, 0 failures; Ajv schema/fixture validation passed; independent Python Draft 2020-12 validation passed (5/5 schemas, 6/6 positive fixtures, 3/3 negative schema fixtures and 3/3 negative semantic fixtures).
+- The final follow-up commit removes a redundant Proxy-trap counter assertion while retaining the value-spoofing regression; its CI is pending.
+- This remains source-level adapter validation. Proxy reflection traps can still execute during snapshot inspection; the host must deliver authenticated, bounded JSON parsed into inert data and enforce remote cancellation and hard runtime termination.
