@@ -129,3 +129,62 @@ test("PMS 0.2 handles missing selections and rejects unsafe view options", () =>
   Object.defineProperty(unsafe, "filter", { enumerable: true, get() { throw Error("getter"); } });
   assert.throws(() => createPluginManagementViewModel(registry, unsafe), /Invalid management view options/);
 });
+
+
+test("PMS 0.3 tracks lifecycle states without executing plugin code", () => {
+  const { createPluginLifecycleManager } = require("../src/plugin-management");
+  const registry = createPluginManagementRegistry();
+  registry.register(descriptor());
+  const manager = createPluginLifecycleManager(registry);
+  assert.deepEqual(manager.get("org.syntax.sample-tools"), {
+    id: "org.syntax.sample-tools", state: "catalogued", revision: 0,
+    executionState: "not-managed-by-this-model"
+  });
+  const enabled = manager.enable("org.syntax.sample-tools");
+  assert.equal(enabled.state, "enabled");
+  assert.equal(enabled.revision, 1);
+  assert.equal(enabled.executionState, "not-managed-by-this-model");
+  assert.equal(manager.disable("org.syntax.sample-tools").state, "disabled");
+  assert.equal(manager.enable("org.syntax.sample-tools").state, "enabled");
+  assert.equal(registry.size, 1);
+});
+
+test("PMS 0.3 makes repeated enable and disable requests idempotent", () => {
+  const { createPluginLifecycleManager } = require("../src/plugin-management");
+  const registry = createPluginManagementRegistry();
+  registry.register(descriptor());
+  const manager = createPluginLifecycleManager(registry);
+  assert.equal(manager.disable("org.syntax.sample-tools").revision, 0);
+  const enabled = manager.enable("org.syntax.sample-tools");
+  assert.equal(manager.enable("org.syntax.sample-tools"), enabled);
+  const disabled = manager.disable("org.syntax.sample-tools");
+  assert.equal(manager.disable("org.syntax.sample-tools"), disabled);
+  assert.equal(disabled.revision, 2);
+});
+
+test("PMS 0.3 requires disable before uninstall and preserves terminal tombstones", () => {
+  const { createPluginLifecycleManager } = require("../src/plugin-management");
+  const registry = createPluginManagementRegistry();
+  registry.register(descriptor());
+  const manager = createPluginLifecycleManager(registry);
+  manager.enable("org.syntax.sample-tools");
+  assert.throws(() => manager.uninstall("org.syntax.sample-tools"), error => error.code === "LIFECYCLE_DISABLE_REQUIRED");
+  manager.disable("org.syntax.sample-tools");
+  const removed = manager.uninstall("org.syntax.sample-tools");
+  assert.equal(removed.state, "uninstalled");
+  assert.equal(manager.uninstall("org.syntax.sample-tools"), removed);
+  assert.throws(() => manager.enable("org.syntax.sample-tools"), error => error.code === "LIFECYCLE_TRANSITION_INVALID");
+});
+
+test("PMS 0.3 rejects unknown plugin IDs and returns immutable sorted state snapshots", () => {
+  const { createPluginLifecycleManager } = require("../src/plugin-management");
+  const registry = createPluginManagementRegistry();
+  registry.register(descriptor({ id: "org.syntax.zeta" }));
+  registry.register(descriptor({ id: "org.syntax.alpha", requestedCapabilities: [] }));
+  const manager = createPluginLifecycleManager(registry);
+  assert.throws(() => manager.enable("missing"), error => error.code === "PLUGIN_NOT_FOUND");
+  const list = manager.list();
+  assert.deepEqual(list.map(item => item.id), ["org.syntax.alpha", "org.syntax.zeta"]);
+  assert.equal(Object.isFrozen(list), true);
+  assert.equal(Object.isFrozen(list[0]), true);
+});

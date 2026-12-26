@@ -164,6 +164,78 @@ function createPluginManagementViewModel(registry, options = {}) {
   });
 }
 
+
+
+// PMS 0.3: administrative lifecycle state only; no runtime activation or teardown is performed.
+const LIFECYCLE_STATES = Object.freeze(["catalogued", "enabled", "disabled", "uninstalled"]);
+
+function createPluginLifecycleManager(registry) {
+  if (!registry || typeof registry.get !== "function" || typeof registry.list !== "function") {
+    throw new TypeError("A plugin registry is required.");
+  }
+  const states = new Map();
+  for (const record of registry.list()) {
+    states.set(record.descriptor.id, Object.freeze({
+      id: record.descriptor.id,
+      state: "catalogued",
+      revision: 0,
+      executionState: "not-managed-by-this-model"
+    }));
+  }
+
+  function requireState(id) {
+    if (typeof id !== "string") throw new TypeError("Plugin ID must be a string.");
+    const current = states.get(id);
+    if (!current) {
+      const error = new Error("Plugin is not present in the catalogue.");
+      error.code = "PLUGIN_NOT_FOUND";
+      throw error;
+    }
+    return current;
+  }
+
+  function transition(id, nextState) {
+    const current = requireState(id);
+    if (current.state === nextState) return current;
+    const allowed = {
+      catalogued: ["enabled", "disabled", "uninstalled"],
+      enabled: ["disabled"],
+      disabled: ["enabled", "uninstalled"],
+      uninstalled: []
+    };
+    if (!allowed[current.state].includes(nextState)) {
+      const error = new Error(current.state === "enabled" && nextState === "uninstalled"
+        ? "Disable the plugin before marking it uninstalled."
+        : "Lifecycle transition is not allowed.");
+      error.code = current.state === "enabled" && nextState === "uninstalled"
+        ? "LIFECYCLE_DISABLE_REQUIRED" : "LIFECYCLE_TRANSITION_INVALID";
+      throw error;
+    }
+    const updated = Object.freeze({
+      id,
+      state: nextState,
+      revision: current.revision + 1,
+      executionState: "not-managed-by-this-model"
+    });
+    states.set(id, updated);
+    return updated;
+  }
+
+  function enable(id) { return transition(id, "enabled"); }
+  function disable(id) {
+    const current = requireState(id);
+    if (current.state === "catalogued" || current.state === "disabled") return current;
+    return transition(id, "disabled");
+  }
+  function uninstall(id) { return transition(id, "uninstalled"); }
+  function get(id) { return states.get(id) || null; }
+  function list() {
+    return Object.freeze(Array.from(states.values()).sort((a, b) => a.id.localeCompare(b.id)));
+  }
+
+  return Object.freeze({ get, list, enable, disable, uninstall });
+}
+
 module.exports = {
   MANAGEMENT_SCHEMA,
   MAX_PLUGINS,
@@ -172,5 +244,7 @@ module.exports = {
   createPluginManagementRegistry,
   VIEW_SCHEMA,
   MAX_FILTER_LENGTH,
-  createPluginManagementViewModel
+  createPluginManagementViewModel,
+  LIFECYCLE_STATES,
+  createPluginLifecycleManager
 };

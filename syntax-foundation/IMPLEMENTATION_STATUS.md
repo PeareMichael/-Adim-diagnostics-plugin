@@ -197,5 +197,15 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - PMS 0.2 adds a pure read-only view-model projection: stable ID-sorted list, bounded text filter, summary counts, optional selected detail and explicit requested-not-granted capability labels.
 - The model is immutable and has no UI actions. It does not call host APIs, mutate registry state, render UI, enable/disable/uninstall, grant permissions or execute code.
 - Added three PMS 0.2 regression tests covering stable list/detail, filtering and catalogue immutability, and invalid options/accessor rejection.
-- CI run #152 found one test expectation mismatch: the filter correctly matched the shared word in both plugin descriptions. The test query was narrowed to the unique plugin ID; the implementation was unchanged. The repair commit's CI result is pending.
+- CI run #152 found one test expectation mismatch: the filter correctly matched the shared word in both plugin descriptions. The test query was narrowed to the unique plugin ID; the implementation was unchanged.
+- CI run [51975958808](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51975958808) passed on repair commit `17a8e2a4ebf498cde2ae068a434147f7a9b24dee`: **70/70 Node tests**, 0 failures; Ajv schema/fixture validation passed; independent Python Draft 2020-12 validation passed (5/5 schemas, 6/6 positive fixtures, 3/3 negative schema fixtures and 3/3 negative semantic fixtures).
 - No EXTENZA assets or separate SYNTAX host repository changes.
+
+
+## PMS 0.3 — administrative lifecycle state model
+
+- Added an in-memory lifecycle state machine for catalogue records: `catalogued`, `enabled`, `disabled`, `uninstalled`.
+- Repeated state requests are idempotent; enabled records must be disabled before uninstall; uninstalled is terminal.
+- The model explicitly reports that runtime execution is not managed. No code is activated/stopped, plugin data is not deleted, and no host callbacks are invoked.
+- Added four regression tests for transitions, idempotency, disable-before-uninstall ordering, terminal state, unknown IDs and immutable snapshots.
+- CI and GitHub read-back for PMS 0.3 are pending.

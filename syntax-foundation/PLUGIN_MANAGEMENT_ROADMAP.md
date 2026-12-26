@@ -2,7 +2,7 @@
 
 **Workstream:** SYNTAX Device 2 only  
 **Contract status:** Draft, source-level prototype  
-**Current milestone:** PMS 0.2 — read-only management view model
+**Current milestone:** PMS 0.3 — lifecycle state model
 
 This roadmap applies only to `syntax-foundation/`. It does not adopt EXTENZA's manifest, package, publisher, permission, runtime or signing contracts. No host repository changes are implied.
 
@@ -11,8 +11,8 @@ This roadmap applies only to `syntax-foundation/`. It does not adopt EXTENZA's m
 | Stage | Deliverable | Acceptance gate | Status |
 |---|---|---|---|
 | PMS 0.1 | Descriptor model, strict validation, bounded in-memory catalogue | Valid/invalid descriptors, identity collision, immutable records, limits and hostile-property regression tests | Implemented; CI run #151 passed |
-| PMS 0.2 | Read-only management UI model | Stable list/detail view models; no assumed host UI API | Implemented; CI pending |
-| PMS 0.3 | Enable/disable/uninstall lifecycle state machine | Explicit transitions, idempotency rules, teardown ordering and failure tests | Not started |
+| PMS 0.2 | Read-only management UI model | Stable list/detail view models; no assumed host UI API | Implemented; CI run #153 passed |
+| PMS 0.3 | Enable/disable/uninstall lifecycle state machine | Explicit transitions, idempotency rules, teardown ordering and failure tests | Implemented as administrative state only; CI pending |
 | PMS 0.4 | Permission review and grant-state model | Requested vs granted separation, version matching, revocation and least privilege tests | Not started |
 | PMS 0.5 | Controlled installation and error handling | Staged admission pipeline, bounded archive contract, rollback semantics and hostile-input tests; no signing or install execution without separate approval | Not started |
 | PMS 0.6 | Integration readiness review | Host contract mapping, dependency audit, threat review, traceable acceptance checklist and explicit blockers | Not started |
@@ -29,6 +29,13 @@ The in-memory registry is deliberately metadata-only: it catalogues immutable de
 The view-model projection exposes a deterministic, ID-sorted catalogue list, bounded text filtering, an optional selected-plugin detail record and summary counts. The projection is immutable and has an explicit `mode: "read-only"` plus an empty `actions` list. Requested capabilities are labelled `requested-not-granted`; the view never implies that a declaration is permission or authority.
 
 This is a presentation data contract only. It does not render components, assume a host UI API, mutate catalogue records, enable/disable/uninstall plugins, grant permissions, call host services or execute plugin code.
+
+
+## PMS 0.3 — administrative lifecycle state model
+
+The lifecycle manager tracks `catalogued`, `enabled`, `disabled` and terminal `uninstalled` states in memory. Repeated enable/disable/uninstall requests are idempotent. An enabled record must be disabled before it can be marked uninstalled; uninstalled records cannot be re-enabled.
+
+This is an administrative state model only. Every record explicitly reports `executionState: "not-managed-by-this-model"`. No plugin runtime is started or stopped, no data is deleted, and no host teardown callback is called. A future runtime adapter must supply and verify those operations separately.
 
 ## Cross-stage security invariants
 
