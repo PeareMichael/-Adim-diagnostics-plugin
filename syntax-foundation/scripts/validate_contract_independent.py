@@ -96,6 +96,17 @@ unknown_capability["requestedCapabilities"] = [
 if "unknown-capability-version" not in semantic_manifest_errors(unknown_capability):
     raise AssertionError("Independent semantic check accepted an unknown capability version")
 
+large_version_range = json.loads(json.dumps(valid_manifest))
+large_version_range["hostApi"]["minimum"] = "9007199254740992.0.0"
+large_version_range["hostApi"]["maximumExclusive"] = "9007199254740993.0.0"
+if semantic_manifest_errors(large_version_range):
+    raise AssertionError("Independent semver comparison lost precision for large components")
+
+malformed_version_range = json.loads(json.dumps(valid_manifest))
+malformed_version_range["hostApi"]["minimum"] = "01.0.0"
+if "invalid-host-api-range" not in semantic_manifest_errors(malformed_version_range):
+    raise AssertionError("Independent semantic check accepted a malformed version")
+
 positive = [
     ("manifest", "manifest.valid-minimal.json"),
     ("protocol", "protocol.request-panel.json"),
