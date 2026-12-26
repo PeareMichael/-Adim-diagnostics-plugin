@@ -515,6 +515,7 @@ test("diagnostics adapter removes session and caller abort listeners after each 
 
 test("lifecycle and broker boundaries use descriptor snapshots instead of Proxy get traps", async () => {
   let lifecycleGets = 0;
+  let responseGets = 0;
   const lifecycle = new Proxy(startEvent(), {
     get(target, key, receiver) {
       lifecycleGets++;
@@ -532,6 +533,7 @@ test("lifecycle and broker boundaries use descriptor snapshots instead of Proxy 
       });
       return new Proxy(response, {
         get(target, key, receiver) {
+          responseGets++;
           if (key === "result") return { schemaVersion: 99 };
           return Reflect.get(target, key, receiver);
         }
@@ -545,6 +547,7 @@ test("lifecycle and broker boundaries use descriptor snapshots instead of Proxy 
   assert.equal(result.schemaVersion, 1);
   assert.equal(result.overallStatus, "ok");
   assert.equal(Object.isFrozen(result), true);
+  assert.equal(responseGets, 0);
 });
 
 test("storage JSON validation rejects arrays with modified prototypes", async () => {
@@ -556,4 +559,39 @@ test("storage JSON validation rejects arrays with modified prototypes", async ()
     session.request("storage.put", { key: "custom-array", value }),
     /Invalid storage params or value exceeds v1 JSON limit/
   );
+});
+
+
+test("caller cancellation wins a late broker response even when transport ignores abort", async () => {
+  let resolveTransport;
+  const session = createHostSession({
+    transport: () => new Promise(resolve => { resolveTransport = resolve; })
+  });
+  session.handleEvent(startEvent());
+  const controller = new AbortController();
+  const pending = session.request("health.summary.read", {}, { signal: controller.signal });
+  await new Promise(resolve => setImmediate(resolve));
+  controller.abort();
+  await assert.rejects(pending, error => error.code === "REQUEST_TIMEOUT");
+  resolveTransport(hostResponse({ id: "r-000001" }, {
+    schemaVersion: 1,
+    checkedAt: "2026-12-26T12:00:00Z",
+    overallStatus: "ok",
+    subsystems: [{ id: "browser", status: "ok" }]
+  }));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(session.state, "active");
+});
+
+test("broker request parameter snapshots are deeply immutable", async () => {
+  const session = createHostSession({
+    transport: async request => {
+      assert.equal(Object.isFrozen(request.params), true);
+      assert.equal(Object.isFrozen(request.params.value), true);
+      assert.equal(Object.isFrozen(request.params.value.items), true);
+      return hostResponse(request, { stored: true });
+    }
+  });
+  session.handleEvent(startEvent(["storage.private"]));
+  await session.request("storage.put", { key: "immutable", value: { items: [1, 2] } });
 });
