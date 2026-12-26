@@ -43,7 +43,7 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 function semverTuple(value) {
-  if (typeof value !== "string" || !/^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$/.test(value)) return null;
+  if (typeof value !== "string" || !/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(value)) return null;
   return value.split(".").map(Number);
 }
 function compareSemver(a, b) {
