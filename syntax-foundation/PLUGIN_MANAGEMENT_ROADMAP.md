@@ -50,7 +50,7 @@ This model cannot grant or revoke host permissions. It accepts a snapshot as inp
 
 The function accepts already-decoded manifest/publisher objects and payload file buffers. It is not an archive parser and does not establish that these bytes came from a valid ZIP. It does not verify raw JSON duplicate keys, raw manifest or inventory digest binding, publisher signatures, publisher key trust/revocation, compressed archive size/ratio, archive links, extraction containment, private staging, rollback, user consent or runtime admission. No package is extracted, installed, enabled, executed or persisted. All admission reports have an empty action list.
 
-The local limits are 200 files, 5 MiB per file and 16 MiB aggregate expanded payload. They are conservative Device 2 preflight bounds, not a replacement for the host's independently enforced package limits.
+The local limits are 200 files, 5 MiB per file and 16 MiB aggregate expanded payload. Sixteen regression tests cover valid evidence, tampering, inventory/path collisions, capability and host API validation, publisher metadata, byte limits, hostile accessors/Proxies and safe error wrapping. They are conservative Device 2 preflight bounds, not a replacement for the host's independently enforced package limits.
 
 ## PMS 0.5–0.6 dependency gate
 

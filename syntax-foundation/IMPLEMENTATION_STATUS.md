@@ -247,3 +247,11 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Added `inspectPackageAdmission`: a safe caller-facing wrapper that distinguishes rejected evidence from incomplete preflight, returns stable error codes, and never exposes stack traces or untrusted input values.
 - Two additional regression tests cover the wrapper's success/rejection distinction and containment of unexpected hostile inspection errors. CI for the wrapper commit is pending.
 - PMS 0.5 remains partial. No ZIP parsing, raw JSON duplicate-key validation, manifest/payload digest binding, Ed25519 signature verification, publisher trust/revocation, extraction, staging, rollback, installation, persistence or execution is implemented.
+
+
+## PMS 0.5 caller error wrapper and final regression evidence
+
+- GitHub Actions run [51977398068](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51977398068) passed on commit `4907654342941da59f21d0e109667827281e29d8`: **93/93 Node tests**, 0 failures; Ajv validation passed (5/5 schemas, 6/6 positive fixtures, 3/3 negative schema fixtures, 3/3 negative semantic fixtures); independent Python Draft 2020-12 validation passed with matching fixture outcomes.
+- Added two safe-wrapper tests. Across the package preflight test file there are now 16 PMS 0.5 regression tests.
+- The docs-only follow-up CI run [51977449145](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51977449145) also passed on commit `847022f42e05aa9aef29b5b662fc4a7a1876f2fe` with **93/93 Node tests**, 0 failures, and both schema-validation paths passing.
+- The failed intermediate run [51977230176](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51977230176) was caused by a test using an own Buffer length getter; the subsequent typed-array intrinsic copy correction passed in run [51977329041](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51977329041) with **91/91 tests**. No failure remains on the current branch.
