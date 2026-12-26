@@ -156,7 +156,7 @@ function createHostSession(options={}){
   return Object.freeze({accepted:true,state,hostState});
  }
  async function request(method,p,opts={}){
-  active();if(!Object.hasOwn(METHOD_CAP,method))throw err("Unknown method.");p=snapshotData(p);validateParams(method,p);p=deepFreeze(p);
+  active();if(!Object.hasOwn(METHOD_CAP,method))throw err("Unknown method.");p=snapshotData(p,32768);validateParams(method,p);p=deepFreeze(p);
   const capability=METHOD_CAP[method];if(!grants.has(capability))throw err("Capability not granted.","PERMISSION_DENIED");
   const timeout=opts.timeoutMs===undefined?defaultTimeout:opts.timeoutMs;if(!Number.isSafeInteger(timeout)||timeout<1||timeout>30000)throw new RangeError("Invalid timeout");
   const external=opts.signal;if(external!==undefined&&(!external||typeof external.addEventListener!=="function"))throw new TypeError("signal must be AbortSignal");if(external&&external.aborted)throw err("Request cancelled.","REQUEST_TIMEOUT");if(seq>=999999999)throw new RangeError("Request ID exhausted");
@@ -169,7 +169,7 @@ function createHostSession(options={}){
    const message=Object.freeze({protocol:PROTOCOL,type:"request",id,method,params:p});
    const rawResponse=await Promise.race([Promise.resolve().then(()=>transport(message,Object.freeze({signal:controller.signal,timeoutMs:timeout}))),aborted]);
    if(controller.signal.aborted)throw controller.signal.reason;
-   const response=snapshotData(rawResponse);if(!obj(response)||response.protocol!==PROTOCOL||response.type!=="response"||response.id!==id)throw err("Response does not match outstanding request/session.");
+   const response=snapshotData(rawResponse,32768);if(!obj(response)||response.protocol!==PROTOCOL||response.type!=="response"||response.id!==id)throw err("Response does not match outstanding request/session.");
    if(response.ok===false){if(!exact(response,["protocol","type","id","ok","error"])||!exact(response.error,["code","message"])||!ERRORS.has(response.error.code)||typeof response.error.message!=="string"||response.error.message.length<1||response.error.message.length>240)throw err("Invalid host error response.");throw err("Host request failed: "+response.error.code,response.error.code);}
    if(!exact(response,["protocol","type","id","ok","result"])||response.ok!==true)throw err("Invalid success response.");
    validateResult(method,response.result);active();if(!grants.has(capability))throw err("Grant revoked during request.","PERMISSION_DENIED");return response.result;
