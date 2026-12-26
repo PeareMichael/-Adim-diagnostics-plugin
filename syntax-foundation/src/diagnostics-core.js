@@ -211,7 +211,7 @@ function createDiagnosticsRunner(options = {}) {
 }
 
 function snapshotProbeData(value, maxNodes = 512, maxBytes = 16384) {
-  const seen = new WeakSet(); let nodes = 0;
+  const seen = new WeakSet(); const encoder = new TextEncoder(); let nodes = 0;
   function copy(item, depth) {
     if (++nodes > maxNodes || depth > 16) throw new TypeError('Probe data exceeds limits');
     if (item === null || typeof item === 'string' || typeof item === 'boolean') return item;
@@ -234,7 +234,7 @@ function snapshotProbeData(value, maxNodes = 512, maxBytes = 16384) {
     for (const key of keys) { const d = Object.getOwnPropertyDescriptor(item, key); if (!d || !d.enumerable || !Object.hasOwn(d, 'value')) throw new TypeError('Invalid probe property'); Object.defineProperty(out, key, { value: copy(d.value, depth + 1), enumerable: true, writable: true, configurable: true }); }
     return out;
   }
-  try { const result = copy(value, 0); return Buffer.byteLength(JSON.stringify(result), 'utf8') <= maxBytes ? result : null; } catch (_) { return null; }
+  try { const result = copy(value, 0); return encoder.encode(JSON.stringify(result)).length <= maxBytes ? result : null; } catch (_) { return null; }
 }
 async function readCapabilityGrant(probes, capabilityId, signal) {
   if (typeof probes.getGrantedCapabilities !== 'function') return false;
