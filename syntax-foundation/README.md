@@ -65,3 +65,8 @@ A second sample plugin demonstrating reuse of the diagnostics runner without an 
 ## Lifecycle freshness proposal
 
 A host-coordinated, backward-compatible v2 freshness design is documented in [LIFECYCLE_FRESHNESS_PROPOSAL.md](LIFECYCLE_FRESHNESS_PROPOSAL.md). The isolated [freshness guard](src/lifecycle-freshness.js) is a testable reference implementation only; it is not wired into the v1 session adapter and does not authenticate events. The existing `syntax.plugin/1` contract remains unchanged.
+
+
+## Plugin Management System
+
+The staged Device 2 PMS plan is documented in [PLUGIN_MANAGEMENT_ROADMAP.md](PLUGIN_MANAGEMENT_ROADMAP.md). PMS 0.1 now provides a draft SYNTAX-only descriptor validator and bounded in-memory metadata catalogue in `src/plugin-management.js`. It does not install or execute plugins, persist records, grant permissions or call a host UI. PMS 0.2–0.6 remain gated follow-on stages.

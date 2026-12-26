@@ -178,3 +178,14 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - No changes were made to the separate SYNTAX host repository or EXTENZA assets.
 
 - GitHub Actions run [51974596846](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51974596846) passed on source/test commit `21aa8a35eba73d2c9c2ba6f103390a8549c0b03b`: **60/60 Node tests**, 0 failures; Ajv validation passed; independent Python Draft 2020-12 validation passed (5/5 schemas, 6/6 positive fixtures, 3/3 negative schema fixtures and 3/3 negative semantic fixtures).
+
+
+## Plugin Management System — PMS 0.1 foundation
+
+- Recovered branch head `73897054036a42736e8557f2def18594a140991e` and successful CI run #150 before changes.
+- Added `PLUGIN_MANAGEMENT_ROADMAP.md` with six ordered acceptance gates (PMS 0.1–0.6).
+- Implemented PMS 0.1 only under `syntax-foundation/`: versioned SYNTAX descriptor shape, strict field/ID/semver/relative-path validation, bounded capability declarations, accessor-safe input rejection and immutable in-memory catalogue records.
+- The catalogue is metadata-only. Requested capabilities are declarations, not grants; no install, execution, persistence, permission decision, publisher authentication or host UI is performed.
+- Added seven regression tests for normalization, immutable catalogue operations, duplicate identity, malformed/unsafe descriptors, capability declaration bounds, getter avoidance and registry capacity.
+- EXTENZA root files and the separate `PeareMichael/Syntax` host repository were not modified. No signing, publishing, merging or deployment occurred.
+- CI and final read-back for this change are pending.

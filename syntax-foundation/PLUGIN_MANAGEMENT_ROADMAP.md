@@ -1,0 +1,37 @@
+# SYNTAX Plugin Management System (PMS) — staged implementation
+
+**Workstream:** SYNTAX Device 2 only  
+**Contract status:** Draft, source-level prototype  
+**Current milestone:** PMS 0.1 — foundation and data models
+
+This roadmap applies only to `syntax-foundation/`. It does not adopt EXTENZA's manifest, package, publisher, permission, runtime or signing contracts. No host repository changes are implied.
+
+## Stage gates
+
+| Stage | Deliverable | Acceptance gate | Status |
+|---|---|---|---|
+| PMS 0.1 | Descriptor model, strict validation, bounded in-memory catalogue | Valid/invalid descriptors, identity collision, immutable records, limits and hostile-property regression tests | Implemented; CI pending |
+| PMS 0.2 | Read-only management UI model | Stable list/detail view models; no assumed host UI API | Not started |
+| PMS 0.3 | Enable/disable/uninstall lifecycle state machine | Explicit transitions, idempotency rules, teardown ordering and failure tests | Not started |
+| PMS 0.4 | Permission review and grant-state model | Requested vs granted separation, version matching, revocation and least privilege tests | Not started |
+| PMS 0.5 | Controlled installation and error handling | Staged admission pipeline, bounded archive contract, rollback semantics and hostile-input tests; no signing or install execution without separate approval | Not started |
+| PMS 0.6 | Integration readiness review | Host contract mapping, dependency audit, threat review, traceable acceptance checklist and explicit blockers | Not started |
+
+## PMS 0.1 — foundation and data models
+
+The first draft defines `syntax.plugin-management/0.1.0-draft` descriptors with a plugin ID, display name, semantic version, description, relative entry-point path and requested capability declarations. Validation rejects unknown fields, malformed identifiers/versions, unsafe paths, duplicate capabilities, accessor-backed values and excessive capability lists.
+
+The in-memory registry is deliberately metadata-only: it catalogues immutable descriptors, rejects identity collisions and enforces a bounded record count. It does not install, execute, enable, disable, uninstall, grant permissions, authenticate publishers or persist data.
+
+## Cross-stage security invariants
+
+- SYNTAX plugin identity is independent from EXTENZA identity and metadata.
+- A requested capability is not a grant. Only a future authenticated SYNTAX host broker can provide authority.
+- Metadata and catalogue records are untrusted input and must be bounded and validated.
+- No plugin code is loaded or executed by the management catalogue.
+- No archive extraction, signing, publication, deployment or host-repository change is part of PMS 0.1.
+- Each later stage must preserve backward compatibility or introduce an explicitly versioned draft contract.
+
+## Progress accounting
+
+A stage is complete only when its source, tests, documentation and CI evidence meet its acceptance gate. A design note alone does not count as implementation. The current percentage is therefore reported separately for implementation and integration readiness.
