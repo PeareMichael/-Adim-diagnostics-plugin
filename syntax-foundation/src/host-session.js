@@ -42,6 +42,37 @@ function isUtcDateTime(value){
 }
 function exact(x,keys){return obj(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));}
 function err(message,code="INVALID_MESSAGE"){const e=new Error(message);e.code=code;return e;}
+function snapshotData(value,maxBytes=16384){
+ const seen=new WeakSet(),encoder=new TextEncoder();let nodes=0;
+ function copy(item,depth){
+  if(++nodes>4096||depth>32)throw new TypeError("Data value exceeds traversal limits");
+  if(item===null||typeof item==="string"||typeof item==="boolean")return item;
+  if(typeof item==="number"){if(!Number.isFinite(item))throw new TypeError("Non-finite data number");return item;}
+  if(typeof item!=="object"||seen.has(item))throw new TypeError("Value is not bounded JSON data");
+  seen.add(item);
+  if(Array.isArray(item)){
+   if(Object.getPrototypeOf(item)!==Array.prototype)throw new TypeError("Array prototype is not plain");
+   const lengthDescriptor=Object.getOwnPropertyDescriptor(item,"length");
+   if(!lengthDescriptor||!Object.hasOwn(lengthDescriptor,"value")||lengthDescriptor.value>4096)throw new TypeError("Invalid array length");
+   const length=lengthDescriptor.value,keys=Reflect.ownKeys(item);
+   if(keys.length!==length+1||keys.some(key=>typeof key==="symbol"||(key!=="length"&&!/^(0|[1-9][0-9]*)$/.test(key))))throw new TypeError("Array is sparse or extended");
+   const out=new Array(length);
+   for(let i=0;i<length;i++){const d=Object.getOwnPropertyDescriptor(item,String(i));if(!d||!d.enumerable||!Object.hasOwn(d,"value"))throw new TypeError("Array contains accessor or hidden value");out[i]=copy(d.value,depth+1);}
+   return out;
+  }
+  const prototype=Object.getPrototypeOf(item);
+  if(prototype!==Object.prototype&&prototype!==null)throw new TypeError("Object prototype is not plain");
+  const keys=Reflect.ownKeys(item);if(keys.length>4096||keys.some(key=>typeof key!=="string"))throw new TypeError("Object has invalid keys");
+  const out=Object.create(null);
+  for(const key of keys){const d=Object.getOwnPropertyDescriptor(item,key);if(!d||!d.enumerable||!Object.hasOwn(d,"value"))throw new TypeError("Object contains accessor or hidden value");out[key]=copy(d.value,depth+1);}
+  return out;
+ }
+ try{const result=copy(value,0),encoded=JSON.stringify(result);if(typeof encoded!=="string"||encoder.encode(encoded).length>maxBytes)return null;return result;}catch(_){return null;}
+}
+function deepFreeze(value){
+ if(value&&typeof value==="object"){for(const key of Object.keys(value))deepFreeze(value[key]);Object.freeze(value);}
+ return value;
+}
 function isBoundedJsonValue(value, maxBytes = 16384) {
  const MAX_DEPTH=32,MAX_NODES=4096,encoder=new TextEncoder();
  const seen=new WeakSet(),root={value:undefined},pending=[{item:value,parent:root,key:"value",depth:0}];
@@ -58,6 +89,7 @@ function isBoundedJsonValue(value, maxBytes = 16384) {
    if(typeof item!=="object"||seen.has(item))return false;
    seen.add(item);
    if(Array.isArray(item)){
+    if(Object.getPrototypeOf(item)!==Array.prototype)return false;
     const keys=Reflect.ownKeys(item);
     if(item.length>MAX_NODES||keys.length!==item.length+1||keys.some(k=>typeof k==="symbol"||(k!=="length"&&!/^(0|[1-9][0-9]*)$/.test(k))))return false;
     const copy=new Array(item.length);parent[key]=copy;budget+=2+item.length;if(budget>maxBytes)return false;
@@ -109,7 +141,7 @@ function createHostSession(options={}){
  function active(){if(state!=="active")throw err("Session is not active.","SESSION_CLOSED");if(hostState==="offline"||hostState==="recovering")throw err("Host is unavailable.","HOST_UNAVAILABLE");}
  function getGrantedCapabilities(){return Object.freeze(Array.from(grants,([id,version])=>Object.freeze({id,version})));}
  function handleEvent(e){
-  if(!obj(e)||e.protocol!==PROTOCOL||e.type!=="event"||typeof e.event!=="string"||!obj(e.params))throw err("Invalid lifecycle envelope.");
+  e=snapshotData(e);if(!obj(e)||e.protocol!==PROTOCOL||e.type!=="event"||typeof e.event!=="string"||!obj(e.params))throw err("Invalid lifecycle envelope.");
   if(e.event==="lifecycle.start"){
    if(state!=="awaiting_start"||!exact(e,["protocol","type","event","params"])||!exact(e.params,["hostApiVersion","pluginVersion","grantedCapabilities","sessionContext"])||typeof e.params.hostApiVersion!=="string"||!SEMVER.test(e.params.hostApiVersion)||typeof e.params.pluginVersion!=="string"||!SEMVER.test(e.params.pluginVersion)||typeof e.params.sessionContext!=="string"||e.params.sessionContext.length<16||e.params.sessionContext.length>256||!denseDataArray(e.params.grantedCapabilities,16))throw err("Invalid or repeated lifecycle.start.");
    for(const g of e.params.grantedCapabilities){if(!exact(g,["id","version"])||!CAPS.has(g.id)||g.version!==1||grants.has(g.id))throw err("Invalid or duplicate grant.");grants.set(g.id,1);}
@@ -124,7 +156,7 @@ function createHostSession(options={}){
   return Object.freeze({accepted:true,state,hostState});
  }
  async function request(method,p,opts={}){
-  active();if(!Object.hasOwn(METHOD_CAP,method))throw err("Unknown method.");validateParams(method,p);
+  active();if(!Object.hasOwn(METHOD_CAP,method))throw err("Unknown method.");p=snapshotData(p);validateParams(method,p);p=deepFreeze(p);
   const capability=METHOD_CAP[method];if(!grants.has(capability))throw err("Capability not granted.","PERMISSION_DENIED");
   const timeout=opts.timeoutMs===undefined?defaultTimeout:opts.timeoutMs;if(!Number.isSafeInteger(timeout)||timeout<1||timeout>30000)throw new RangeError("Invalid timeout");
   const external=opts.signal;if(external!==undefined&&(!external||typeof external.addEventListener!=="function"))throw new TypeError("signal must be AbortSignal");if(external&&external.aborted)throw err("Request cancelled.","REQUEST_TIMEOUT");if(seq>=999999999)throw new RangeError("Request ID exhausted");
@@ -135,9 +167,9 @@ function createHostSession(options={}){
    sessionAbortHandler=()=>controller.abort(sessionAbort.signal.reason||err("Session ended.","SESSION_CLOSED"));sessionAbort.signal.addEventListener("abort",sessionAbortHandler,{once:true});
    timer=setTimeout(()=>controller.abort(err("Request deadline expired.","REQUEST_TIMEOUT")),timeout);
    const message=Object.freeze({protocol:PROTOCOL,type:"request",id,method,params:p});
-   const response=await Promise.race([Promise.resolve().then(()=>transport(message,Object.freeze({signal:controller.signal,timeoutMs:timeout}))),aborted]);
+   const rawResponse=await Promise.race([Promise.resolve().then(()=>transport(message,Object.freeze({signal:controller.signal,timeoutMs:timeout}))),aborted]);
    if(controller.signal.aborted)throw controller.signal.reason;
-   if(!obj(response)||response.protocol!==PROTOCOL||response.type!=="response"||response.id!==id)throw err("Response does not match outstanding request/session.");
+   const response=snapshotData(rawResponse);if(!obj(response)||response.protocol!==PROTOCOL||response.type!=="response"||response.id!==id)throw err("Response does not match outstanding request/session.");
    if(response.ok===false){if(!exact(response,["protocol","type","id","ok","error"])||!exact(response.error,["code","message"])||!ERRORS.has(response.error.code)||typeof response.error.message!=="string"||response.error.message.length<1||response.error.message.length>240)throw err("Invalid host error response.");throw err("Host request failed: "+response.error.code,response.error.code);}
    if(!exact(response,["protocol","type","id","ok","result"])||response.ok!==true)throw err("Invalid success response.");
    validateResult(method,response.result);active();if(!grants.has(capability))throw err("Grant revoked during request.","PERMISSION_DENIED");return response.result;
