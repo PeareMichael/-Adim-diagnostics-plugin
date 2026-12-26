@@ -189,3 +189,12 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Added seven regression tests for normalization, immutable catalogue operations, duplicate identity, malformed/unsafe descriptors, capability declaration bounds, getter avoidance and registry capacity.
 - EXTENZA root files and the separate `PeareMichael/Syntax` host repository were not modified. No signing, publishing, merging or deployment occurred.
 - CI and final read-back for this change are pending.
+
+
+## PMS 0.1 and 0.2 — metadata and read-only presentation
+
+- CI run [51975411892](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51975411892) passed on commit `ac6998fe4908320d0b9a0c324f864289aec76082`; the diagnostics job, Ajv validation and independent Python Draft 2020-12 validation steps all completed successfully.
+- PMS 0.2 adds a pure read-only view-model projection: stable ID-sorted list, bounded text filter, summary counts, optional selected detail and explicit requested-not-granted capability labels.
+- The model is immutable and has no UI actions. It does not call host APIs, mutate registry state, render UI, enable/disable/uninstall, grant permissions or execute code.
+- Added three PMS 0.2 regression tests covering stable list/detail, filtering and catalogue immutability, and invalid options/accessor rejection.
+- CI and GitHub read-back for PMS 0.2 are pending. No EXTENZA assets or separate SYNTAX host repository changes.

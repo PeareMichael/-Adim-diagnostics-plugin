@@ -85,3 +85,47 @@ test("PMS 0.1 enforces registry capacity and validates configured bounds", () =>
   assert.throws(() => registry.register(descriptor({ id: "org.syntax.other" })), error => error.code === "REGISTRY_CAPACITY");
   assert.throws(() => createPluginManagementRegistry({ maxPlugins: 129 }), /maxPlugins/);
 });
+
+
+test("PMS 0.2 creates a stable read-only list and detail view model", () => {
+  const { createPluginManagementViewModel, VIEW_SCHEMA } = require("../src/plugin-management");
+  const registry = createPluginManagementRegistry();
+  registry.register(descriptor({ id: "org.syntax.zeta", name: "Zeta Tools" }));
+  registry.register(descriptor({ id: "org.syntax.alpha", name: "Alpha Tools", requestedCapabilities: [] }));
+  const before = registry.list();
+  const view = createPluginManagementViewModel(registry, { selectedId: "org.syntax.zeta" });
+  assert.equal(view.schema, VIEW_SCHEMA);
+  assert.equal(view.mode, "read-only");
+  assert.deepEqual(view.items.map(item => item.id), ["org.syntax.alpha", "org.syntax.zeta"]);
+  assert.deepEqual(view.summary, { total: 2, visible: 2 });
+  assert.equal(view.selected.id, "org.syntax.zeta");
+  assert.deepEqual(view.selected.requestedCapabilities, [{ id: "health.summary.read", version: 1, state: "requested-not-granted" }]);
+  assert.deepEqual(view.actions, []);
+  assert.equal(Object.isFrozen(view), true);
+  assert.equal(Object.isFrozen(view.items), true);
+  assert.deepEqual(registry.list(), before);
+});
+
+test("PMS 0.2 filters list presentation without changing catalogue state", () => {
+  const { createPluginManagementViewModel } = require("../src/plugin-management");
+  const registry = createPluginManagementRegistry();
+  registry.register(descriptor());
+  registry.register(descriptor({ id: "org.syntax.other", name: "Other Plugin", requestedCapabilities: [] }));
+  const view = createPluginManagementViewModel(registry, { filter: "SAMPLE" });
+  assert.deepEqual(view.items.map(item => item.id), ["org.syntax.sample-tools"]);
+  assert.deepEqual(view.summary, { total: 2, visible: 1 });
+  assert.equal(view.selected, null);
+  assert.equal(registry.size, 2);
+});
+
+test("PMS 0.2 handles missing selections and rejects unsafe view options", () => {
+  const { createPluginManagementViewModel } = require("../src/plugin-management");
+  const registry = createPluginManagementRegistry();
+  registry.register(descriptor());
+  assert.equal(createPluginManagementViewModel(registry, { selectedId: "missing" }).selected, null);
+  assert.throws(() => createPluginManagementViewModel(registry, { filter: "x".repeat(121) }), /Invalid management view/);
+  assert.throws(() => createPluginManagementViewModel(registry, { selectedId: 7 }), /Invalid management view/);
+  const unsafe = {};
+  Object.defineProperty(unsafe, "filter", { enumerable: true, get() { throw Error("getter"); } });
+  assert.throws(() => createPluginManagementViewModel(registry, unsafe), /Invalid management view options/);
+});

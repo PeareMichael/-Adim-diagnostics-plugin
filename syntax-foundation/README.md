@@ -69,4 +69,4 @@ A host-coordinated, backward-compatible v2 freshness design is documented in [LI
 
 ## Plugin Management System
 
-The staged Device 2 PMS plan is documented in [PLUGIN_MANAGEMENT_ROADMAP.md](PLUGIN_MANAGEMENT_ROADMAP.md). PMS 0.1 now provides a draft SYNTAX-only descriptor validator and bounded in-memory metadata catalogue in `src/plugin-management.js`. It does not install or execute plugins, persist records, grant permissions or call a host UI. PMS 0.2–0.6 remain gated follow-on stages.
+The staged Device 2 PMS plan is documented in [PLUGIN_MANAGEMENT_ROADMAP.md](PLUGIN_MANAGEMENT_ROADMAP.md). PMS 0.1 provides a draft SYNTAX-only descriptor validator and bounded in-memory metadata catalogue; PMS 0.2 adds an immutable, read-only list/detail presentation model with filtering and no host UI dependency. Requested capabilities remain declarations, not grants. Neither stage installs or executes plugins, persists records, grants permissions or calls a host UI. PMS 0.3–0.6 remain gated follow-on stages.

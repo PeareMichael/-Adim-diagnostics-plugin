@@ -2,7 +2,7 @@
 
 **Workstream:** SYNTAX Device 2 only  
 **Contract status:** Draft, source-level prototype  
-**Current milestone:** PMS 0.1 — foundation and data models
+**Current milestone:** PMS 0.2 — read-only management view model
 
 This roadmap applies only to `syntax-foundation/`. It does not adopt EXTENZA's manifest, package, publisher, permission, runtime or signing contracts. No host repository changes are implied.
 
@@ -10,8 +10,8 @@ This roadmap applies only to `syntax-foundation/`. It does not adopt EXTENZA's m
 
 | Stage | Deliverable | Acceptance gate | Status |
 |---|---|---|---|
-| PMS 0.1 | Descriptor model, strict validation, bounded in-memory catalogue | Valid/invalid descriptors, identity collision, immutable records, limits and hostile-property regression tests | Implemented; CI pending |
-| PMS 0.2 | Read-only management UI model | Stable list/detail view models; no assumed host UI API | Not started |
+| PMS 0.1 | Descriptor model, strict validation, bounded in-memory catalogue | Valid/invalid descriptors, identity collision, immutable records, limits and hostile-property regression tests | Implemented; CI run #151 passed |
+| PMS 0.2 | Read-only management UI model | Stable list/detail view models; no assumed host UI API | Implemented; CI pending |
 | PMS 0.3 | Enable/disable/uninstall lifecycle state machine | Explicit transitions, idempotency rules, teardown ordering and failure tests | Not started |
 | PMS 0.4 | Permission review and grant-state model | Requested vs granted separation, version matching, revocation and least privilege tests | Not started |
 | PMS 0.5 | Controlled installation and error handling | Staged admission pipeline, bounded archive contract, rollback semantics and hostile-input tests; no signing or install execution without separate approval | Not started |
@@ -22,6 +22,13 @@ This roadmap applies only to `syntax-foundation/`. It does not adopt EXTENZA's m
 The first draft defines `syntax.plugin-management/0.1.0-draft` descriptors with a plugin ID, display name, semantic version, description, relative entry-point path and requested capability declarations. Validation rejects unknown fields, malformed identifiers/versions, unsafe paths, duplicate capabilities, accessor-backed values and excessive capability lists.
 
 The in-memory registry is deliberately metadata-only: it catalogues immutable descriptors, rejects identity collisions and enforces a bounded record count. It does not install, execute, enable, disable, uninstall, grant permissions, authenticate publishers or persist data.
+
+
+## PMS 0.2 — read-only management view model
+
+The view-model projection exposes a deterministic, ID-sorted catalogue list, bounded text filtering, an optional selected-plugin detail record and summary counts. The projection is immutable and has an explicit `mode: "read-only"` plus an empty `actions` list. Requested capabilities are labelled `requested-not-granted`; the view never implies that a declaration is permission or authority.
+
+This is a presentation data contract only. It does not render components, assume a host UI API, mutate catalogue records, enable/disable/uninstall plugins, grant permissions, call host services or execute plugin code.
 
 ## Cross-stage security invariants
 

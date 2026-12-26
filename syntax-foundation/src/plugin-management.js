@@ -117,10 +117,60 @@ function createPluginManagementRegistry(options = {}) {
   });
 }
 
+
+
+// PMS 0.2: pure presentation projection. This never mutates the registry or invokes host UI APIs.
+const VIEW_SCHEMA = "syntax.plugin-management-view/0.2.0-draft";
+const MAX_FILTER_LENGTH = 120;
+
+function createPluginManagementViewModel(registry, options = {}) {
+  if (!registry || typeof registry.list !== "function") throw new TypeError("A read-only plugin registry is required.");
+  if (!ownDataRecord(options, ["filter", "selectedId"])) throw new TypeError("Invalid management view options.");
+  const filter = options.filter === undefined ? "" : options.filter;
+  const selectedId = options.selectedId === undefined ? null : options.selectedId;
+  if (typeof filter !== "string" || filter.length > MAX_FILTER_LENGTH ||
+      (selectedId !== null && (typeof selectedId !== "string" || selectedId.length > 96))) {
+    throw new TypeError("Invalid management view filter or selection.");
+  }
+  const records = registry.list();
+  if (!Array.isArray(records)) throw new TypeError("Registry list must return an array.");
+  const normalizedFilter = filter.trim().toLowerCase();
+  const allItems = records.map(record => {
+    if (!record || !record.descriptor || record.registrationState !== "catalogued") {
+      throw new TypeError("Registry contains an invalid catalogue record.");
+    }
+    const descriptor = record.descriptor;
+    return Object.freeze({
+      id: descriptor.id, name: descriptor.name, version: descriptor.version,
+      description: descriptor.description, registrationState: "catalogued",
+      requestedCapabilityCount: descriptor.requestedCapabilities.length
+    });
+  }).sort((a, b) => a.id.localeCompare(b.id));
+  const items = allItems.filter(item => !normalizedFilter ||
+    [item.id, item.name, item.version, item.description].some(value => value.toLowerCase().includes(normalizedFilter)));
+  const selectedSummary = selectedId === null ? null : items.find(item => item.id === selectedId) || null;
+  const selectedRecord = selectedSummary ? records.find(record => record.descriptor.id === selectedId) : null;
+  const detail = selectedRecord ? Object.freeze({
+    id: selectedRecord.descriptor.id, name: selectedRecord.descriptor.name,
+    version: selectedRecord.descriptor.version, description: selectedRecord.descriptor.description,
+    entryPoint: selectedRecord.descriptor.entryPoint, registrationState: "catalogued",
+    requestedCapabilities: Object.freeze(selectedRecord.descriptor.requestedCapabilities.map(capability =>
+      Object.freeze({ id: capability.id, version: capability.version, state: "requested-not-granted" })))
+  }) : null;
+  return Object.freeze({
+    schema: VIEW_SCHEMA, mode: "read-only",
+    summary: Object.freeze({ total: allItems.length, visible: items.length }),
+    filter, items: Object.freeze(items), selected: detail, actions: Object.freeze([])
+  });
+}
+
 module.exports = {
   MANAGEMENT_SCHEMA,
   MAX_PLUGINS,
   MAX_CAPABILITIES,
   validateDescriptor,
-  createPluginManagementRegistry
+  createPluginManagementRegistry,
+  VIEW_SCHEMA,
+  MAX_FILTER_LENGTH,
+  createPluginManagementViewModel
 };
