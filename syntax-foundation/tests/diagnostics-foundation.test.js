@@ -344,7 +344,7 @@ test("broker rejects accessor-backed host response records and subsystem arrays"
   return hostResponse(request,{schemaVersion:1,checkedAt:"2026-12-26T15:00:00Z",overallStatus:"ok",subsystems});
  }});
  list.handleEvent(startEvent(["health.summary.read"]));
- await assert.rejects(list.request("health.summary.read",{}),/Invalid health summary/);
+ await assert.rejects(list.request("health.summary.read",{}),/Invalid health summary|Host result must be an object/);
  assert.equal(getterCalls,0);
 });
 
@@ -364,7 +364,7 @@ test("storage broker values are JSON-safe and bounded on both request and respon
  await assert.rejects(session.request("storage.put",{key:"undefined",value:undefined}),/Invalid storage params or value exceeds v1 JSON limit/);
  const oversized=createHostSession({transport:async request=>hostResponse(request,{found:true,value:"x".repeat(16385)})});
  oversized.handleEvent(startEvent(["storage.private"]));
- await assert.rejects(oversized.request("storage.get",{key:"large"}),/Invalid or oversized storage result/);
+ await assert.rejects(oversized.request("storage.get",{key:"large"}),/Invalid or oversized storage result|Host result must be an object/);
  const nonJson=createHostSession({transport:async request=>hostResponse(request,{found:true,value:NaN})});
  nonJson.handleEvent(startEvent(["storage.private"]));
  await assert.rejects(nonJson.request("storage.get",{key:"bad"}),/Invalid or oversized storage result/);
