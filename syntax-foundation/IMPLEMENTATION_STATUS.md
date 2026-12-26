@@ -111,3 +111,11 @@ The run validates source-level behaviour and contract fixtures only. It does not
 - Optional details must be dense ordinary arrays of at most 12 own string data values. Accessor-backed or sparse detail arrays are rejected without invoking getters.
 - Regression tests cover accessor-backed result fields, accessor-backed detail elements and throwing Proxy reflection traps.
 - This protects the result serialization boundary; it does not isolate diagnostic check code or replace host-enforced runtime limits.
+
+
+## Diagnostics cancellation and result integrity follow-up — 26 December 2026
+
+- Diagnostic result fields are read from own data descriptors; accessors and hostile reflection fail closed without invoking getters. Detail output remains capped at 12 entries while oversized input arrays are bounded and rejected.
+- The host adapter now detaches both session and caller abort listeners after each run, including failure and cancellation paths.
+- Regression coverage verifies listener cleanup and hostile result/detail records.
+- CI run [51971681148](https://github.com/PeareMichael/-Adim-diagnostics-plugin/actions/runs/51971681148) passed the result-normalization hardening commit with **41/41 Node tests** and both independent schema-validation paths. The subsequent adapter listener-cleanup changes are awaiting their own CI run.
