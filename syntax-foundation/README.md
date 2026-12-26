@@ -60,3 +60,8 @@ The source now includes a SYNTAX `syntax.plugin/1` session adapter and diagnosti
 ## Independent reuse example
 
 A second sample plugin demonstrating reuse of the diagnostics runner without an Admin Diagnostics dependency is available in [examples/independent-sample-plugin](examples/independent-sample-plugin/README.md). It is a Node/CommonJS source example only; it is not an installable SYNTAX plugin or proof of a live host module loader.
+
+
+## Lifecycle freshness proposal
+
+A host-coordinated, backward-compatible v2 freshness design is documented in [LIFECYCLE_FRESHNESS_PROPOSAL.md](LIFECYCLE_FRESHNESS_PROPOSAL.md). The isolated [freshness guard](src/lifecycle-freshness.js) is a testable reference implementation only; it is not wired into the v1 session adapter and does not authenticate events. The existing `syntax.plugin/1` contract remains unchanged.
