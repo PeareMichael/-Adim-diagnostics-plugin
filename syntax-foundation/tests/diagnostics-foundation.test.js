@@ -606,3 +606,56 @@ test("rejected lifecycle start does not partially mutate capability grants", () 
   assert.equal(session.state, "active");
   assert.deepEqual(session.getGrantedCapabilities(), [{ id: "health.summary.read", version: 1 }]);
 });
+
+
+test("platform diagnostics snapshot hostile capability, health and storage probe records", async () => {
+  let getterCalls = 0;
+  const hostileGrant = {};
+  Object.defineProperty(hostileGrant, "id", { enumerable: true, get() { getterCalls++; return "health.summary.read"; } });
+  Object.defineProperty(hostileGrant, "version", { enumerable: true, value: 1 });
+  const hostileHealth = { schemaVersion: 1, checkedAt: "2026-12-26T12:00:00Z", overallStatus: "ok", subsystems: [{ id: "browser", status: "ok" }] };
+  Object.defineProperty(hostileHealth, "overallStatus", { enumerable: true, configurable: true, get() { getterCalls++; return "ok"; } });
+  const hostileStorage = { usageBytes: 1, quotaBytes: 10 };
+  Object.defineProperty(hostileStorage, "usageBytes", { enumerable: true, configurable: true, get() { getterCalls++; return 1; } });
+
+  const grantChecks = createPlatformChecks({ getGrantedCapabilities: async () => [hostileGrant] });
+  const grantReport = await createDiagnosticsRunner({ checks: grantChecks }).run();
+  assert.equal(grantReport.results.every(item => item.status === "warn"), true);
+
+  const healthChecks = createPlatformChecks({
+    getGrantedCapabilities: async () => [{ id: "health.summary.read", version: 1 }],
+    getHealthSummary: async () => hostileHealth
+  });
+  const healthReport = await createDiagnosticsRunner({ checks: healthChecks }).run();
+  assert.equal(healthReport.results.find(item => item.id === "host.health-summary").status, "warn");
+
+  const storageChecks = createPlatformChecks({
+    getGrantedCapabilities: async () => [{ id: "storage.private", version: 1 }],
+    getStorageEstimate: async () => hostileStorage
+  });
+  const storageReport = await createDiagnosticsRunner({ checks: storageChecks }).run();
+  assert.equal(storageReport.results.find(item => item.id === "storage.quota").status, "skip");
+  assert.equal(getterCalls, 0);
+});
+
+test("platform diagnostics reject extra fields in health and storage probe records", async () => {
+  const healthChecks = createPlatformChecks({
+    getGrantedCapabilities: async () => [{ id: "health.summary.read", version: 1 }],
+    getHealthSummary: async () => ({
+      schemaVersion: 1,
+      checkedAt: "2026-12-26T12:00:00Z",
+      overallStatus: "ok",
+      subsystems: [{ id: "browser", status: "ok" }],
+      deviceSerial: "must-not-be-consumed"
+    })
+  });
+  const healthReport = await createDiagnosticsRunner({ checks: healthChecks }).run();
+  assert.equal(healthReport.results.find(item => item.id === "host.health-summary").status, "warn");
+
+  const storageChecks = createPlatformChecks({
+    getGrantedCapabilities: async () => [{ id: "storage.private", version: 1 }],
+    getStorageEstimate: async () => ({ usageBytes: 1, quotaBytes: 10, privatePath: "/private" })
+  });
+  const storageReport = await createDiagnosticsRunner({ checks: storageChecks }).run();
+  assert.equal(storageReport.results.find(item => item.id === "storage.quota").status, "skip");
+});
