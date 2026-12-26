@@ -56,3 +56,7 @@ See [SECURITY_REVIEW.md](SECURITY_REVIEW.md) for controls, residual risks and re
 ## Host lifecycle and broker adapter
 
 The source now includes a SYNTAX `syntax.plugin/1` session adapter and diagnostics host adapter. It accepts documented lifecycle events, checks current versioned grants before calls, validates method-specific responses and cancels outstanding work on stop, revocation, host recovery or update preparation. It invokes only `health.summary.read` and `ui.panel.present`; protocol v1 has no storage-quota method. The host transport remains injected and must be supplied by the real SYNTAX runtime/broker. See [HOST_INTEGRATION.md](HOST_INTEGRATION.md). Simulated-broker tests do not prove live browser or Android integration.
+
+## Independent reuse example
+
+A second sample plugin demonstrating reuse of the diagnostics runner without an Admin Diagnostics dependency is available in [examples/independent-sample-plugin](examples/independent-sample-plugin/README.md). It is a Node/CommonJS source example only; it is not an installable SYNTAX plugin or proof of a live host module loader.
